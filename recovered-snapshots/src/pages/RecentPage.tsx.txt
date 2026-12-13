@@ -1,0 +1,5 @@
+import PlaceholderPage from '../components/PlaceholderPage'
+import type { MenuId } from '../App'
+
+function RecentPage({ onMove }: { onMove: (menu: MenuId) => void }) { return <PlaceholderPage menu="recent" onMove={onMove} /> }
+export default RecentPage
