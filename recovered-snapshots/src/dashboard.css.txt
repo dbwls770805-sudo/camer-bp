@@ -1,3 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap');
+* { box-sizing:border-box; }
+html,body,#root { min-width:320px; min-height:100%; margin:0; }
+body { font-family:'Noto Sans KR',sans-serif; }
+button,input,select { font:inherit; }
+button { cursor:pointer; }
 :root { --dash-bg:#100e09; --dash-panel:#17140f; --dash-card:#211d16; --dash-gold:#e7b76c; --dash-line:#3a3429; }
 .dashboard-shell { min-height:100vh; display:grid; grid-template-columns:220px minmax(0,1fr); background:linear-gradient(135deg,#17140e,#0d0c09); color:#f7f2e7; }
 .dashboard-sidebar { position:sticky; top:0; height:100vh; padding:24px 16px 18px; border-right:1px solid #322d23; background:linear-gradient(180deg,#191711,#11100c); }
