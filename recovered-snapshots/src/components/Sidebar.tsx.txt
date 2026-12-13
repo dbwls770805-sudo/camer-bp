@@ -32,7 +32,7 @@ const groups: Array<{ label: string; items: Array<{ id: MenuId; icon: string; la
     label: '기록 및 학습',
     items: [
       { id: 'learning', icon: '□', label: '사진 촬영 학습' },
-      { id: 'gear', icon: '▦', label: '내 장비' },
+      { id: 'gear', icon: '▦', label: '촬영팁' },
     ],
   },
 ]
