@@ -1,0 +1,5 @@
+import PlaceholderPage from '../components/PlaceholderPage'
+import type { MenuId } from '../App'
+
+function WeatherPage({ onMove }: { onMove: (menu: MenuId) => void }) { return <PlaceholderPage menu="weather" onMove={onMove} /> }
+export default WeatherPage
