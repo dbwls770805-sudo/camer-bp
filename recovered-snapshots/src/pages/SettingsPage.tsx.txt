@@ -434,6 +434,12 @@ function SettingsPage(
 
         @media (max-width: 850px) {
           .ps-settings-form {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) 180px 150px;
+  gap: 12px;
+  align-items: end;
+}
             grid-template-columns: 1fr;
           }
 
