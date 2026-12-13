@@ -139,6 +139,15 @@ export default function Dashboard() {
   const [rankLoading, setRankLoading] = useState(false);
 
   useEffect(() => {
+    const saved = localStorage.getItem('photoshoot-region');
+    if (saved) {
+      try {
+        const region = JSON.parse(saved);
+        setLocation(region);
+        setRegionQuery(region.city);
+        return;
+      } catch {}
+    }
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => setLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, city: '현재 위치' }),
