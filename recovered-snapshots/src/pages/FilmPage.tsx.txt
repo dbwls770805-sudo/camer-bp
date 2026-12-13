@@ -1,4 +1,5 @@
 
+
 import { useEffect, useState } from 'react'
 
 type Film = {
@@ -139,6 +140,11 @@ function google(query: string) {
     encodeURIComponent(query)
 }
 
+function imageSearch(query: string) {
+  return 'https://www.google.com/search?tbm=isch&q=' +
+    encodeURIComponent(query)
+}
+
 async function loadPhotos(
   film: Film,
   sample: boolean,
@@ -179,8 +185,7 @@ async function loadPhotos(
     })
 
     const response = await fetch(
-      'https://commons.wikimedia.org/w/api.php?' +
-        params,
+      'https://commons.wikimedia.org/w/api.php?' + params,
       { signal }
     )
 
@@ -223,7 +228,7 @@ async function loadPhotos(
         source:
           page.imageinfo![0].descriptionurl ||
           'https://commons.wikimedia.org/wiki/' +
-            encodeURIComponent(page.title),
+          encodeURIComponent(page.title),
       }))
 
     if (photos.length) {
@@ -289,27 +294,34 @@ function FilmImage({ film }: { film: Film }) {
         <div className="fi-placeholder">
           <svg viewBox="0 0 100 140" width="75">
             <rect
-              x="18" y="15"
-              width="64" height="115"
+              x="18"
+              y="15"
+              width="64"
+              height="115"
               rx="10"
               fill="#30291d"
               stroke="#bda06b"
               strokeWidth="2"
             />
             <rect
-              x="35" y="5"
-              width="30" height="14"
+              x="35"
+              y="5"
+              width="30"
+              height="14"
               rx="4"
               fill="#75634a"
             />
             <rect
-              x="23" y="38"
-              width="54" height="66"
+              x="23"
+              y="38"
+              width="54"
+              height="66"
               rx="4"
               fill="#bda06b"
             />
             <text
-              x="50" y="65"
+              x="50"
+              y="65"
               textAnchor="middle"
               fontSize="12"
               fill="#17140f"
@@ -317,7 +329,8 @@ function FilmImage({ film }: { film: Film }) {
               FILM
             </text>
             <text
-              x="50" y="85"
+              x="50"
+              y="85"
               textAnchor="middle"
               fontSize="20"
               fill="#17140f"
@@ -360,6 +373,7 @@ function FilmCard({
         </div>
 
         <p>{film.description}</p>
+
         <small>{film.format}</small>
 
         <div className="fi-more">
@@ -447,10 +461,9 @@ function FilmDetail({
             )}
 
             <a
-              href={
-                'https://www.google.com/search?tbm=isch&q=' +
-                encodeURIComponent(fullName(film) + ' film cartridge packaging')
-              }
+              href={imageSearch(
+                fullName(film) + ' film cartridge packaging'
+              )}
               target="_blank"
               rel="noreferrer"
             >
@@ -575,10 +588,9 @@ function FilmDetail({
 
         <a
           className="fi-link"
-          href={
-            'https://www.google.com/search?tbm=isch&q=' +
-            encodeURIComponent(fullName(film) + ' film sample photos')
-          }
+          href={imageSearch(
+            fullName(film) + ' film sample photos'
+          )}
           target="_blank"
           rel="noreferrer"
         >
@@ -640,7 +652,9 @@ function FilmDetail({
 function FilmPage(
   _props: { onMove?: (menu: any) => void }
 ) {
-  const [category, setCategory] = useState('전체')
+  const [category, setCategory] =
+    useState<string | null>(null)
+
   const [brand, setBrand] = useState('전체')
   const [format, setFormat] = useState('전체')
   const [iso, setIso] = useState('전체')
@@ -655,7 +669,9 @@ function FilmPage(
     useState<string[]>(() => {
       try {
         const saved = JSON.parse(
-          localStorage.getItem('photoshoot-favorite-films') || '[]'
+          localStorage.getItem(
+            'photoshoot-favorite-films'
+          ) || '[]'
         )
 
         return Array.isArray(saved)
@@ -698,13 +714,7 @@ function FilmPage(
     })
   }
 
-  function openFilm(film: Film) {
-    setSelected(film)
-    scrollTop()
-  }
-
   function resetFilters() {
-    setCategory('전체')
     setBrand('전체')
     setFormat('전체')
     setIso('전체')
@@ -713,23 +723,53 @@ function FilmPage(
     setVisible(12)
   }
 
+  function openCategory(name: string) {
+    resetFilters()
+    setSelected(null)
+    setCategory(name)
+    scrollTop()
+  }
+
+  function backToCategories() {
+    resetFilters()
+    setSelected(null)
+    setCategory(null)
+    scrollTop()
+  }
+
+  function openFilm(film: Film) {
+    setSelected(film)
+    scrollTop()
+  }
+
+  function backToFilms() {
+    setSelected(null)
+    scrollTop()
+  }
+
+  const categoryFilms = films.filter(film =>
+    category === '전체' ||
+    (
+      category !== null &&
+      film.categories.includes(category)
+    )
+  )
+
   const brands = [
     '전체',
-    ...new Set(films.map(film => film.brand)),
+    ...new Set(categoryFilms.map(film => film.brand)),
   ]
 
   const formats = [
     '전체',
     ...new Set(
-      films.flatMap(film => film.format.split(' / '))
+      categoryFilms.flatMap(
+        film => film.format.split(' / ')
+      )
     ),
   ]
 
-  const filtered = films.filter(film => {
-    const categoryMatch =
-      category === '전체' ||
-      film.categories.includes(category)
-
+  const filtered = categoryFilms.filter(film => {
     const brandMatch =
       brand === '전체' || film.brand === brand
 
@@ -752,10 +792,10 @@ function FilmPage(
     ).includes(normalize(query))
 
     const favoriteMatch =
-      !favoriteOnly || favorites.includes(fullName(film))
+      !favoriteOnly ||
+      favorites.includes(fullName(film))
 
     return (
-      categoryMatch &&
       brandMatch &&
       formatMatch &&
       isoMatch &&
@@ -763,6 +803,15 @@ function FilmPage(
       favoriteMatch
     )
   })
+
+  const currentCategory = categories.find(
+    item => item.name === category
+  )
+
+  const categoryTitle =
+    category === '전체'
+      ? '전체 필름'
+      : `${category || ''} 필름`
 
   return (
     <section className="fi-page">
@@ -854,27 +903,37 @@ function FilmPage(
         }
 
         .fi-page .fi-category {
-          min-height: 135px;
+          min-height: 160px;
+          min-width: 0;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           gap: 9px;
           text-align: center;
-          padding: 15px 8px;
+          padding: 18px 8px;
           background: linear-gradient(
             145deg, #292319, #191610
           );
+          transition:
+            background 0.2s,
+            border-color 0.2s;
+        }
+
+        .fi-page .fi-category:hover {
+          background: #453820;
+          border-color: #d5ad6b;
         }
 
         .fi-category-icon {
-          font-size: 30px;
+          font-size: 32px;
           color: #d5ad6b;
           line-height: 1.2;
         }
 
         .fi-category strong {
           font-size: 15px;
+          overflow-wrap: anywhere;
         }
 
         .fi-category small {
@@ -886,12 +945,6 @@ function FilmPage(
           border-color: #d5ad6b;
           color: #19150f;
           font-weight: 700;
-        }
-
-        .fi-page .fi-category.fi-active {
-          background: #453820;
-          color: #f4d9a6;
-          border-color: #d5ad6b;
         }
 
         .fi-toolbar {
@@ -910,6 +963,7 @@ function FilmPage(
           border-radius: 9px;
           padding: 13px 16px;
           outline: none;
+          min-width: 0;
         }
 
         .fi-search {
@@ -981,6 +1035,10 @@ function FilmPage(
           background: radial-gradient(
             circle, #393122, #1a1711
           );
+        }
+
+        .fi-placeholder svg {
+          max-height: 60%;
         }
 
         .fi-placeholder strong {
@@ -1160,6 +1218,21 @@ function FilmPage(
           margin: 24px 0;
         }
 
+        .fi-category-heading {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+        }
+
+        .fi-category-heading .fi-category-icon {
+          font-size: 50px;
+        }
+
+        .fi-category-count {
+          margin-top: 12px !important;
+          color: #d5ad6b !important;
+        }
+
         @media (max-width: 1200px) {
           .fi-category-grid {
             grid-template-columns:
@@ -1214,19 +1287,30 @@ function FilmPage(
           .fi-spec strong {
             font-size: 14px;
           }
+
+          .fi-toolbar select {
+            width: 100%;
+          }
+
+          .fi-category-heading {
+            gap: 12px;
+          }
+
+          .fi-category-heading .fi-category-icon {
+            font-size: 34px;
+          }
         }
       `}</style>
 
       {selected ? (
         <>
           <div className="fi-toolbar">
-            <button
-              onClick={() => {
-                setSelected(null)
-                scrollTop()
-              }}
-            >
-              ← 필름 목록
+            <button onClick={backToFilms}>
+              ← {categoryTitle} 목록
+            </button>
+
+            <button onClick={backToCategories}>
+              카테고리 목록
             </button>
 
             <small>{fullName(selected)}</small>
@@ -1238,19 +1322,15 @@ function FilmPage(
             favorite={
               favorites.includes(fullName(selected))
             }
-            onFavorite={() =>
-              toggleFavorite(selected)
-            }
+            onFavorite={() => toggleFavorite(selected)}
           />
         </>
-      ) : (
+      ) : category === null ? (
         <>
           <div className="fi-hero">
             <small>FILM COLLECTION</small>
 
-            <h2>
-              나만의 색감을 찾아보세요.
-            </h2>
+            <h2>나만의 색감을 찾아보세요.</h2>
 
             <p>
               필름의 색감, 감도, 입자감과
@@ -1264,40 +1344,76 @@ function FilmPage(
           </div>
 
           <div className="fi-category-grid">
-            {categories.map(item => (
-              <button
-                key={item.name}
-                className={
-                  category === item.name
-                    ? 'fi-category fi-active'
-                    : 'fi-category'
-                }
-                onClick={() => {
-                  setCategory(item.name)
-                  setVisible(12)
-                }}
-              >
-                <span className="fi-category-icon">
-                  {item.icon}
-                </span>
+            {categories.map(item => {
+              const count = films.filter(film =>
+                item.name === '전체' ||
+                film.categories.includes(item.name)
+              ).length
 
-                <strong>{item.name}</strong>
-                <small>{item.desc}</small>
+              return (
+                <button
+                  key={item.name}
+                  className="fi-category"
+                  onClick={() => openCategory(item.name)}
+                >
+                  <span className="fi-category-icon">
+                    {item.icon}
+                  </span>
 
-                <small>
-                  {
-                    films.filter(film =>
-                      item.name === '전체' ||
-                      film.categories.includes(item.name)
-                    ).length
-                  }개 필름
-                </small>
-              </button>
-            ))}
+                  <strong>{item.name}</strong>
+                  <small>{item.desc}</small>
+
+                  <small>{count}개 필름</small>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="fi-toolbar">
+            <button
+              onClick={() => {
+                openCategory('전체')
+                setFavoriteOnly(true)
+              }}
+            >
+              ★ 관심 필름 {favorites.length}개
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="fi-toolbar">
+            <button onClick={backToCategories}>
+              ← 카테고리 목록
+            </button>
+
+            <small>
+              필름 소개 / {category}
+            </small>
+          </div>
+
+          <div className="fi-hero">
+            <small>FILM COLLECTION</small>
+
+            <div className="fi-category-heading">
+              <span className="fi-category-icon">
+                {currentCategory?.icon}
+              </span>
+
+              <div>
+                <h2>{categoryTitle}</h2>
+
+                <p>{currentCategory?.desc}</p>
+              </div>
+            </div>
+
+            <p className="fi-category-count">
+              총 {categoryFilms.length}개 필름
+            </p>
           </div>
 
           <div className="fi-panel">
-            <h3>필름 검색 및 필터</h3>
+            <h3>{categoryTitle} 검색 및 필터</h3>
 
             <input
               className="fi-search"
@@ -1306,7 +1422,7 @@ function FilmPage(
                 setQuery(event.target.value)
                 setVisible(12)
               }}
-              placeholder="필름 검색 · Kodak, Portra, 흑백, 풍경..."
+              placeholder={`${categoryTitle} 모델명 검색...`}
             />
 
             <div className="fi-toolbar">
@@ -1352,15 +1468,19 @@ function FilmPage(
                 <option value="전체">
                   전체 감도
                 </option>
+
                 <option value="low">
                   ISO / EI 100 이하
                 </option>
+
                 <option value="medium">
                   ISO / EI 100 초과~400 미만
                 </option>
+
                 <option value="400">
                   ISO / EI 400
                 </option>
+
                 <option value="high">
                   ISO / EI 400 초과
                 </option>
@@ -1375,7 +1495,7 @@ function FilmPage(
                   setVisible(12)
                 }}
               >
-                ★ 관심 필름 {favorites.length}
+                ★ 관심 필름
               </button>
 
               <button onClick={resetFilters}>
@@ -1385,11 +1505,7 @@ function FilmPage(
           </div>
 
           <div className="fi-toolbar">
-            <h3>
-              {category === '전체'
-                ? '전체 필름'
-                : category + ' 필름'}
-            </h3>
+            <h3>{categoryTitle} 목록</h3>
 
             <small>
               검색 결과 {filtered.length}개
