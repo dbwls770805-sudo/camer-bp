@@ -275,6 +275,35 @@ export default function Dashboard() {
     setLoadingCatalog(true);
     const queryText = catalogQuery.trim() || ({ camera: 'digital camera model', lens: 'camera lens model', film: '35mm film camera' }[kind]);
     try {
+      const cameraScoreEndpoint = kind === 'lens'
+        ? 'https://www.camerascore.com/data/lenses.json'
+        : 'https://www.camerascore.com/data/cameras.json';
+      const directResponse = await fetch(cameraScoreEndpoint);
+      if (directResponse.ok) {
+        const directData = await directResponse.json();
+        const rawItems = Array.isArray(directData)
+          ? directData
+          : directData.cameras || directData.lenses || directData.results || [];
+        const directItems = rawItems
+          .filter((item: any) => {
+            const name = String(item.name || item.model || item.title || '').toLowerCase();
+            const brand = String(item.brand || item.make || item.manufacturer || '').toLowerCase();
+            const query = catalogQuery.trim().toLowerCase();
+            return !query || name.includes(query) || brand.includes(query);
+          })
+          .slice(0, 24)
+          .map((item: any, index: number) => ({
+            name: String(item.name || item.model || item.title || '카메라 모델'),
+            meta: String(item.sensor || item.type || item.mount || (kind === 'lens' ? '렌즈 사양 확인 가능' : '카메라 사양 확인 가능')),
+            score: Number(item.score || item.rating || 92 - index),
+            image: String(item.image || item.thumbnail || item.imageUrl || ''),
+          }));
+        if (directItems.length) {
+          setCatalogResults(directItems as typeof catalog.camera);
+          setLoadingCatalog(false);
+          return;
+        }
+      }
       const api = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(queryText)}&gsrnamespace=6&gsrlimit=24&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*`;
       const res = await fetch(api);
       const data = await res.json();
