@@ -120,7 +120,7 @@ function App() {
         open={mobileOpen}
       />
 
-      <main className="main-stage">
+     <main className="main-stage" data-page={active}>
         <Header
           eyebrow={heading.eyebrow}
           title={heading.title}
