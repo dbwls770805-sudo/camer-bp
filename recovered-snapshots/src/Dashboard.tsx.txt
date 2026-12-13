@@ -226,7 +226,7 @@ export default function Dashboard() {
 
   const searchCatalog = async (kind: 'camera' | 'lens' | 'film') => {
     setLoadingCatalog(true);
-    const queryText = catalogQuery.trim() || ({ camera: 'digital camera', lens: 'camera lens', film: 'film camera' }[kind]);
+    const queryText = catalogQuery.trim() || ({ camera: 'digital camera model', lens: 'camera lens model', film: '35mm film camera' }[kind]);
     try {
       const api = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(queryText)}&gsrnamespace=6&gsrlimit=24&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*`;
       const res = await fetch(api);
