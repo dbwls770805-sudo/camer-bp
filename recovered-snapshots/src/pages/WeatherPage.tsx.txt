@@ -613,10 +613,8 @@ function WeatherPage(
 
   const rankedCities = [...national]
     .filter(item =>
-      item.weather.current.is_day === 1 &&
-      !unsafeWeather(item.weather.current) &&
-      currentScore(item.weather) >= 50
-    )
+  !unsafeWeather(item.weather.current)
+)
     .sort(
       (a, b) =>
         currentScore(b.weather) - currentScore(a.weather)
