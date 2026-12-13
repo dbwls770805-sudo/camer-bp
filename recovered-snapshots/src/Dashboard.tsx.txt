@@ -519,7 +519,7 @@ export default function Dashboard() {
                 <p>실시간 날씨 <small>(Open-Meteo API)</small></p>
                 <div className="hero-region-picker"><input list="korea-regions" value={regionQuery} onChange={(event) => setRegionQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && searchRegion()} placeholder="지역 선택 또는 검색"/><button onClick={searchRegion}>확인</button></div>
                 <datalist id="korea-regions">{majorRegions.map((region) => <option key={region.name} value={region.name}/>)}</datalist>
-                {weather ? <><h2>{weather.city}</h2><div className="weather-temp"><span>☀</span><strong>{suitable ? '촬영 적합' : '날씨 확인'} · {weather.temp}°C</strong></div><div className="weather-metrics"><span>구름 {weather.cloud}%</span><span>습도 {weather.humidity}%</span><span>풍속 {weather.wind}m/s</span></div></> : <p>날씨 정보를 불러오는 중...</p>}
+                {weather ? <><h2>{weather.city}</h2><div className="weather-temp"><span>☀</span><strong>{suitable ? '촬영 적합' : '날씨 확인'} · {weather.temp}°C</strong></div><div className="weather-metrics"><span>강수 {weather.precip}%</span><span>구름 {weather.cloud}%</span><span>습도 {weather.humidity}%</span><span>풍속 {weather.wind}m/s</span></div></> : <p>날씨 정보를 불러오는 중...</p>}
                 <button className="start-shoot" onClick={openCamera}>▶　촬영 시작　→</button>
               </div>
             </section>
