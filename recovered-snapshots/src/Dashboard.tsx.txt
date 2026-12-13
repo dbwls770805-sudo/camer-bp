@@ -199,6 +199,7 @@ export default function Dashboard() {
       const query = `[out:json];(node["tourism"="attraction"](around:${radius},${location.lat},${location.lon});node["tourism"="viewpoint"](around:${radius},${location.lat},${location.lon}););out 20;`;
       try {
         const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query });
+        if (!res.ok) throw new Error(`명소 API 응답 오류 ${res.status}`);
         const data = await res.json();
         const mapped = (data.elements || []).map((item: { tags?: Record<string, string>; lat: number; lon: number }) => ({
           name: item.tags?.['name:ko'] || item.tags?.name || '촬영 명소',
@@ -206,11 +207,23 @@ export default function Dashboard() {
           lon: item.lon,
           kind: item.tags?.tourism === 'viewpoint' ? '전망 · 풍경' : '관광 · 풍경',
           distance: distanceKm(location.lat, location.lon, item.lat, item.lon),
+          address: item.tags?.['addr:full'] || item.tags?.['addr:street'] || undefined,
         })).sort((a: Place, b: Place) => a.distance - b.distance).slice(0, 12);
-        if (mapped.length) setPlaces(mapped);
-      } catch { setPlaces(samplePlaces); }
+
+        const withImages = await Promise.all(mapped.map(async (place: Place) => {
+          try {
+            const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${place.name} Korea`)}&gsrnamespace=6&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*`;
+            const commons = await fetch(commonsUrl);
+            const commonsData = await commons.json();
+            const pages = Object.values(commonsData.query?.pages || {}) as any[];
+            const image = pages.find((page) => page.imageinfo?.[0]?.thumburl)?.imageinfo?.[0]?.thumburl;
+            return { ...place, image };
+          } catch { return place; }
+        }));
+        setPlaces(withImages);
+      } catch { setPlaces([]); }
     };
-    loadPlaces();
+    void loadPlaces();
   }, [location]);
 
   useEffect(() => () => stream?.getTracks().forEach((track) => track.stop()), [stream]);
