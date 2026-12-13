@@ -10,23 +10,22 @@ type Props = {
 function ShootPage({ onMove }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const requestRef = useRef(0)
-  const photoRef = useRef('')
 
-  const [active, setActive] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [facing, setFacing] =
-    useState<'user' | 'environment'>('environment')
-
-  const [grid, setGrid] = useState(true)
   const [photo, setPhoto] = useState('')
   const [error, setError] = useState('')
+  const [grid, setGrid] = useState(true)
+
+  const [facing, setFacing] =
+    useState<'user' | 'environment'>('environment')
 
   function stopCamera() {
     requestRef.current += 1
 
-    streamRef.current?.getTracks().forEach((track) => {
+    streamRef.current?.getTracks().forEach(track => {
       track.stop()
     })
 
@@ -35,127 +34,108 @@ function ShootPage({ onMove }: Props) {
     if (videoRef.current) {
       videoRef.current.srcObject = null
     }
+
+    setCameraOpen(false)
+    setLoading(false)
   }
 
   useEffect(() => {
     return () => {
       requestRef.current += 1
-
-      streamRef.current?.getTracks().forEach((track) => {
+      streamRef.current?.getTracks().forEach(track => {
         track.stop()
       })
-
-      if (photoRef.current.startsWith('blob:')) {
-        URL.revokeObjectURL(photoRef.current)
-      }
     }
   }, [])
 
-  function updatePhoto(value: string) {
-    if (photoRef.current.startsWith('blob:')) {
-      URL.revokeObjectURL(photoRef.current)
-    }
+  useEffect(() => {
+    if (!cameraOpen) return
 
-    photoRef.current = value
-    setPhoto(value)
-  }
+    let cancelled = false
+    const request = ++requestRef.current
 
-  async function startCamera(
-    direction: 'user' | 'environment' = facing
-  ) {
-    stopCamera()
+    async function connect() {
+      setLoading(true)
+      setError('')
 
-    const request = requestRef.current
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error(
+            'HTTPS 또는 localhost에서 카메라를 실행해 주세요.'
+          )
+        }
 
-    setError('')
-    updatePhoto('')
-    setActive(true)
-    setLoading(true)
-    setFacing(direction)
+        const stream =
+          await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: facing },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+            },
+          })
 
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error(
-          '현재 브라우저에서는 카메라를 사용할 수 없습니다. HTTPS 또는 localhost에서 실행해 주세요.'
-        )
-      }
+        if (
+          cancelled ||
+          request !== requestRef.current
+        ) {
+          stream.getTracks().forEach(track => track.stop())
+          return
+        }
 
-      const stream =
-        await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: direction },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-          },
+        streamRef.current = stream
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          await videoRef.current.play()
+        }
+      } catch (err) {
+        if (cancelled) return
+
+        streamRef.current?.getTracks().forEach(track => {
+          track.stop()
         })
 
-      if (request !== requestRef.current) {
-        stream.getTracks().forEach((track) => track.stop())
-        return
+        streamRef.current = null
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : '카메라 연결에 실패했습니다.'
+        )
+
+        setCameraOpen(false)
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
       }
+    }
 
-      streamRef.current = stream
+    void connect()
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        await videoRef.current.play()
-      }
-    } catch (err) {
-      if (request !== requestRef.current) return
+    return () => {
+      cancelled = true
 
-      streamRef.current?.getTracks().forEach((track) => {
+      streamRef.current?.getTracks().forEach(track => {
         track.stop()
       })
 
       streamRef.current = null
-      setActive(false)
-
-      if (
-        err instanceof DOMException &&
-        err.name === 'NotAllowedError'
-      ) {
-        setError(
-          '카메라 권한이 거부되었습니다. 브라우저 설정에서 카메라 접근을 허용해 주세요.'
-        )
-      } else if (
-        err instanceof DOMException &&
-        err.name === 'NotFoundError'
-      ) {
-        setError('연결된 카메라를 찾을 수 없습니다.')
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : '카메라를 실행하지 못했습니다.'
-        )
-      }
-    } finally {
-      if (request === requestRef.current) {
-        setLoading(false)
-      }
     }
+  }, [cameraOpen, facing])
+
+  function openCamera() {
+    setPhoto('')
+    setError('')
+    setCameraOpen(true)
   }
 
-  function closeCamera() {
-    stopCamera()
-    setActive(false)
-    setLoading(false)
-  }
-
-  function switchCamera() {
-    void startCamera(
-      facing === 'environment'
-        ? 'user'
-        : 'environment'
-    )
-  }
-
-  function capturePhoto() {
+  function capture() {
     const video = videoRef.current
 
     if (!video || !video.videoWidth) {
-      setError('카메라가 준비될 때까지 기다려 주세요.')
+      setError('카메라가 준비되지 않았습니다.')
       return
     }
 
@@ -164,37 +144,41 @@ function ShootPage({ onMove }: Props) {
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
 
-    const context = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d')
 
-    if (!context) return
+    if (!ctx) return
 
-    context.drawImage(
-      video,
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    )
+    ctx.drawImage(video, 0, 0)
 
-    updatePhoto(canvas.toDataURL('image/jpeg', 0.95))
+    setPhoto(canvas.toDataURL('image/jpeg', 0.95))
 
-    closeCamera()
+    stopCamera()
     setError('')
   }
 
-  function openNativeCamera() {
-    closeCamera()
+  function nativeCamera() {
+    stopCamera()
     setError('')
-    inputRef.current?.click()
+    fileRef.current?.click()
   }
 
-  function downloadPhoto() {
+  function download() {
     if (!photo) return
 
     const link = document.createElement('a')
 
+    const extension =
+      photo.startsWith('data:image/png')
+        ? 'png'
+        : photo.startsWith('data:image/webp')
+          ? 'webp'
+          : photo.startsWith('data:image/heic')
+            ? 'heic'
+            : 'jpg'
+
     link.href = photo
-    link.download = `PhotoShoot-${Date.now()}.jpg`
+    link.download =
+      `PhotoShoot-${Date.now()}.${extension}`
 
     document.body.appendChild(link)
     link.click()
@@ -202,306 +186,303 @@ function ShootPage({ onMove }: Props) {
   }
 
   return (
-    <div className="ps-live-camera">
+    <div className="live-shoot-page">
       <style>{`
-        .ps-live-camera {
+        .live-shoot-page {
           width: 100%;
-          color: #f3ebdc;
+          color: #f5eddf;
           padding-bottom: 40px;
         }
 
-        .ps-live-camera * {
+        .live-shoot-page * {
           box-sizing: border-box;
         }
 
-        .ps-live-camera .page-intro {
-          padding: 36px;
-          border: 1px solid #514638;
+        .live-shoot-page .page-intro {
+          padding: 35px;
           border-radius: 14px;
-          background: linear-gradient(
-            120deg, #30271b, #171715
-          );
-          margin-bottom: 24px;
+          border: 1px solid #554937;
+          background: #201c15;
+          margin-bottom: 20px;
         }
 
-        .ps-live-label {
-          font-size: 11px;
-          letter-spacing: 3px;
-          color: #c9a76b;
-        }
-
-        .ps-live-camera h2 {
+        .live-shoot-page h2 {
           font-size: clamp(24px, 3vw, 36px);
           font-weight: 500;
+          margin: 15px 0;
           color: #fff8ed;
-          margin: 16px 0;
         }
 
-        .ps-live-camera p {
-          color: #b9ae9b;
+        .live-shoot-page p {
+          color: #b8ad99;
           line-height: 1.8;
           font-size: 14px;
         }
 
-        .ps-live-cards {
+        .ls-label {
+          color: #d2b479;
+          font-size: 11px;
+          letter-spacing: 3px;
+        }
+
+        .ls-cards {
           display: grid;
           grid-template-columns:
             repeat(3, minmax(0, 1fr));
-          gap: 16px;
+          gap: 15px;
         }
 
-        .ps-live-card {
+        .ls-card {
           padding: 28px;
-          border: 1px solid #494235;
-          border-radius: 12px;
           background: #1c1913;
+          border: 1px solid #484032;
+          border-radius: 12px;
+          min-height: 270px;
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          min-width: 0;
         }
 
-        .ps-live-card:hover {
-          border-color: #b99b65;
+        .ls-card:hover {
+          border-color: #c9a76b;
         }
 
-        .ps-live-icon {
-          color: #d5b475;
+        .ls-card h3 {
+          font-size: 23px;
+          margin: 18px 0 5px;
+          color: #f5eddf;
+        }
+
+        .ls-card p {
+          flex: 1;
+        }
+
+        .ls-icon {
+          font-size: 40px;
+          color: #d2b479;
           margin-bottom: 20px;
         }
 
-        .ps-live-card h3 {
-          color: #f5ebda;
-          font-size: 22px;
-          margin: 12px 0;
-        }
-
-        .ps-live-card p {
-          flex: 1;
-          margin-bottom: 24px;
-        }
-
-        .ps-live-btn {
+        .ls-button {
           border: 1px solid #76613d;
-          background: #292219;
-          color: #e5c78d;
+          background: #292218;
+          color: #e7c88c;
           padding: 13px 19px;
-          border-radius: 9px;
-          font-size: 13px;
+          border-radius: 8px;
           cursor: pointer;
-          transition: .2s;
+          font-size: 14px;
         }
 
-        .ps-live-btn:hover {
-          background: #493a25;
+        .ls-button:hover {
+          background: #473820;
         }
 
-        .ps-live-btn:disabled {
+        .ls-button:disabled {
           opacity: .4;
           cursor: not-allowed;
         }
 
-        .ps-live-primary {
+        .ls-gold {
           background: #c9a76b;
-          border-color: #c9a76b;
           color: #17130e;
           font-weight: 700;
         }
 
-        .ps-live-primary:hover {
-          background: #e1c38c;
+        .ls-gold:hover {
+          background: #e3c58e;
         }
 
-        .ps-live-viewer {
-          background: #101110;
-          border: 1px solid #494235;
+        .ls-camera {
+          margin: 24px auto;
+          max-width: 1100px;
+          border: 1px solid #514632;
+          background: #101010;
           border-radius: 14px;
           overflow: hidden;
-          max-width: 1100px;
-          margin: 24px auto;
         }
 
-        .ps-live-topbar {
+        .ls-toolbar {
           padding: 16px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
-          gap: 12px;
-          background: #1c1b18;
+          gap: 10px;
+          background: #201d17;
         }
 
-        .ps-live-screen {
+        .ls-view {
           position: relative;
+          background: #080808;
           width: 100%;
-          background: #080909;
           aspect-ratio: 16 / 10;
-          overflow: hidden;
         }
 
-        .ps-live-screen video {
+        .ls-view video {
+          display: block;
           width: 100%;
           height: 100%;
-          display: block;
           object-fit: contain;
         }
 
-        .ps-live-grid {
+        .ls-grid {
           position: absolute;
           inset: 0;
           pointer-events: none;
-          z-index: 2;
+          background-image:
+            linear-gradient(
+              to right,
+              transparent calc(33.333% - .5px),
+              #ffffff55 33.333%,
+              transparent calc(33.333% + .5px),
+              transparent calc(66.666% - .5px),
+              #ffffff55 66.666%,
+              transparent calc(66.666% + .5px)
+            ),
+            linear-gradient(
+              to bottom,
+              transparent calc(33.333% - .5px),
+              #ffffff55 33.333%,
+              transparent calc(33.333% + .5px),
+              transparent calc(66.666% - .5px),
+              #ffffff55 66.666%,
+              transparent calc(66.666% + .5px)
+            );
         }
 
-        .ps-live-grid span {
-          position: absolute;
-          background: rgba(255,255,255,.35);
-        }
-
-        .ps-live-focus {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 48px;
-          height: 48px;
-          transform: translate(-50%, -50%);
-          border: 1px solid #d9b875;
-          pointer-events: none;
-        }
-
-        .ps-live-controls {
+        .ls-controls {
+          padding: 24px 15px;
           display: flex;
-          justify-content: center;
           align-items: center;
-          gap: 28px;
+          justify-content: center;
           flex-wrap: wrap;
-          padding: 24px 16px;
+          gap: 20px;
         }
 
-        .ps-live-shutter {
-          width: 74px;
-          height: 74px;
-          padding: 6px;
-          background: transparent;
-          border: 3px solid #f4eee3;
+        .ls-shutter {
+          width: 76px;
+          height: 76px;
+          border: 3px solid #fff;
           border-radius: 50%;
+          background: transparent;
+          padding: 6px;
           cursor: pointer;
         }
 
-        .ps-live-shutter span {
+        .ls-shutter span {
           display: block;
           width: 100%;
           height: 100%;
           border-radius: 50%;
-          background: #f4eee3;
+          background: #fff;
         }
 
-        .ps-live-shutter:active {
-          transform: scale(.92);
+        .ls-shutter:active {
+          transform: scale(.9);
         }
 
-        .ps-live-shutter:disabled {
+        .ls-shutter:disabled {
           opacity: .4;
         }
 
-        .ps-live-photo {
+        .ls-photo {
+          display: block;
           width: 100%;
           max-height: 70vh;
           object-fit: contain;
-          display: block;
-          background: #090909;
         }
 
-        .ps-live-error {
+        .ls-error {
           padding: 18px;
-          margin: 20px 0;
-          color: #edc0a5;
-          background: #38231d;
-          border: 1px solid #79513b;
-          border-radius: 10px;
-          line-height: 1.8;
+          border: 1px solid #8c5944;
+          background: #38231b;
+          border-radius: 9px;
+          color: #f1c7ae;
+          margin: 15px 0;
         }
 
-        .ps-live-loading {
+        .ls-loading {
           position: absolute;
           inset: 0;
           display: flex;
-          justify-content: center;
           align-items: center;
-          background: rgba(0,0,0,.75);
-          color: #d5b475;
-          z-index: 3;
-        }
-
-        .ps-live-note {
-          margin-top: 24px;
-          padding: 20px;
-          border: 1px solid #40392d;
-          border-radius: 10px;
-          background: rgba(20,18,14,.7);
+          justify-content: center;
+          color: #d2b479;
+          background: #0009;
         }
 
         @media (max-width: 1000px) {
-          .ps-live-cards {
+          .ls-cards {
             grid-template-columns:
               repeat(2, minmax(0, 1fr));
           }
         }
 
         @media (max-width: 600px) {
-          .ps-live-cards {
+          .ls-cards {
             grid-template-columns: 1fr;
           }
 
-          .ps-live-camera .page-intro {
+          .ls-card {
+            min-height: 220px;
+          }
+
+          .live-shoot-page .page-intro {
             padding: 24px;
           }
 
-          .ps-live-card {
-            padding: 22px;
-          }
-
-          .ps-live-screen {
+          .ls-view {
             aspect-ratio: 3 / 4;
           }
 
-          .ps-live-controls {
-            gap: 12px;
+          .ls-controls {
+            gap: 10px;
           }
 
-          .ps-live-btn {
-            padding: 11px 13px;
+          .ls-button {
             font-size: 12px;
+            padding: 11px 14px;
           }
         }
       `}</style>
 
       <section className="page-intro">
-        <div className="ps-live-label">
+        <div className="ls-label">
           LIVE CAMERA
         </div>
 
         <h2>당신의 순간을 기록하세요.</h2>
 
         <p>
-          실제 카메라로 일상을 기록하거나
-          가상 촬영을 통해 새로운 시선을 발견하세요.
+          기본 카메라, 실시간 촬영,
+          가상 촬영 연습을 시작하세요.
         </p>
       </section>
 
       <input
-        ref={inputRef}
+        ref={fileRef}
         type="file"
         accept="image/*"
         capture="environment"
         style={{ display: 'none' }}
-        onChange={(event) => {
+        onChange={event => {
           const file = event.target.files?.[0]
 
           if (file) {
-            closeCamera()
-            updatePhoto(URL.createObjectURL(file))
-            setError('')
+            const reader = new FileReader()
+
+            reader.onload = () => {
+              if (typeof reader.result === 'string') {
+                setPhoto(reader.result)
+                setError('')
+              }
+            }
+
+            reader.onerror = () => {
+              setError('사진을 불러오지 못했습니다.')
+            }
+
+            reader.readAsDataURL(file)
           }
 
           event.target.value = ''
@@ -509,126 +490,79 @@ function ShootPage({ onMove }: Props) {
       />
 
       {error && (
-        <div className="ps-live-error">
+        <div className="ls-error">
           {error}
         </div>
       )}
 
-      {!active && !photo && (
-        <div className="ps-live-cards">
+      {!cameraOpen && !photo && (
+        <div className="ls-cards">
 
-          <article className="ps-live-card">
-            <svg
-              className="ps-live-icon"
-              width="48"
-              height="48"
-              viewBox="0 0 48 48"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <rect
-                x="12"
-                y="3"
-                width="24"
-                height="42"
-                rx="5"
-              />
-              <circle cx="24" cy="22" r="7" />
-              <path d="M20 39 H28" />
-            </svg>
+          <article className="ls-card">
+            <div className="ls-icon">◎</div>
 
-            <div className="ps-live-label">
+            <div className="ls-label">
               NATIVE CAMERA
             </div>
 
             <h3>기본 카메라 촬영</h3>
 
             <p>
-              휴대폰의 기본 카메라를 이용해
+              휴대폰의 기본 카메라를 이용하여
               평소처럼 사진을 촬영합니다.
             </p>
 
             <button
               type="button"
-              className="ps-live-btn ps-live-primary"
-              onClick={openNativeCamera}
+              className="ls-button ls-gold"
+              onClick={nativeCamera}
             >
               기본 카메라로 이동 →
             </button>
           </article>
 
-          <article className="ps-live-card">
-            <svg
-              className="ps-live-icon"
-              width="48"
-              height="48"
-              viewBox="0 0 48 48"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <path
-                d="M5 14 H15 L19 8 H29 L33 14 H43 V39 H5 Z"
-              />
-              <circle cx="24" cy="26" r="9" />
-              <circle cx="24" cy="26" r="5" />
-            </svg>
+          <article className="ls-card">
+            <div className="ls-icon">▣</div>
 
-            <div className="ps-live-label">
+            <div className="ls-label">
               WEB CAMERA
             </div>
 
-            <h3>실시간 카메라 촬영</h3>
+            <h3>실시간 카메라</h3>
 
             <p>
-              Photo Shoot 안에서 카메라 화면을
-              확인하고 직접 사진을 촬영합니다.
+              Photo Shoot에서 직접 카메라를
+              실행하고 사진을 촬영합니다.
             </p>
 
             <button
               type="button"
-              className="ps-live-btn"
-              onClick={() => void startCamera()}
+              className="ls-button"
+              onClick={openCamera}
             >
-              카메라 실행 →
+              실시간 촬영 시작 →
             </button>
           </article>
 
-          <article className="ps-live-card">
-            <svg
-              className="ps-live-icon"
-              width="48"
-              height="48"
-              viewBox="0 0 48 48"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <circle cx="24" cy="24" r="20" />
-              <circle cx="24" cy="24" r="9" />
-              <path
-                d="M24 4 L33 21 M41 14 L22 15 M41 34 L15 24 M24 44 L15 24 M7 34 L26 33 M7 14 L33 21"
-              />
-            </svg>
+          <article className="ls-card">
+            <div className="ls-icon">◇</div>
 
-            <div className="ps-live-label">
+            <div className="ls-label">
               VIRTUAL PRACTICE
             </div>
 
             <h3>가상 촬영 연습</h3>
 
             <p>
-              다양한 장소를 탐색하고 조리개,
-              셔터스피드, ISO 등의 촬영 설정을
-              연습합니다.
+              거리 풍경을 탐색하고 조리개,
+              ISO, 셔터스피드를 연습합니다.
             </p>
 
             <button
               type="button"
-              className="ps-live-btn"
+              className="ls-button"
               onClick={() => {
-                closeCamera()
+                stopCamera()
                 onMove('practice')
               }}
             >
@@ -639,28 +573,28 @@ function ShootPage({ onMove }: Props) {
         </div>
       )}
 
-      {active && (
-        <section className="ps-live-viewer">
+      {cameraOpen && (
+        <section className="ls-camera">
 
-          <div className="ps-live-topbar">
-            <div className="ps-live-label">
-              LIVE VIEW
-              {' · '}
-              {facing === 'environment'
-                ? '후면 카메라'
-                : '전면 카메라'}
+          <div className="ls-toolbar">
+            <div className="ls-label">
+              LIVE VIEW · {
+                facing === 'environment'
+                  ? '후면 카메라'
+                  : '전면 카메라'
+              }
             </div>
 
             <button
               type="button"
-              className="ps-live-btn"
-              onClick={closeCamera}
+              className="ls-button"
+              onClick={stopCamera}
             >
               ✕ 카메라 종료
             </button>
           </div>
 
-          <div className="ps-live-screen">
+          <div className="ls-view">
             <video
               ref={videoRef}
               autoPlay
@@ -668,60 +602,31 @@ function ShootPage({ onMove }: Props) {
               muted
             />
 
+            {grid && (
+              <div className="ls-grid" />
+            )}
+
             {loading && (
-              <div className="ps-live-loading">
+              <div className="ls-loading">
                 카메라 연결 중...
               </div>
             )}
-
-            {grid && (
-              <div className="ps-live-grid">
-                <span style={{
-                  left: '33.333%',
-                  top: 0,
-                  bottom: 0,
-                  width: 1,
-                }} />
-
-                <span style={{
-                  left: '66.666%',
-                  top: 0,
-                  bottom: 0,
-                  width: 1,
-                }} />
-
-                <span style={{
-                  top: '33.333%',
-                  left: 0,
-                  right: 0,
-                  height: 1,
-                }} />
-
-                <span style={{
-                  top: '66.666%',
-                  left: 0,
-                  right: 0,
-                  height: 1,
-                }} />
-              </div>
-            )}
-
-            <div className="ps-live-focus" />
           </div>
 
-          <div className="ps-live-controls">
+          <div className="ls-controls">
+
             <button
               type="button"
-              className="ps-live-btn"
-              onClick={() => setGrid(!grid)}
+              className="ls-button"
+              onClick={() => setGrid(value => !value)}
             >
               격자선 {grid ? 'ON' : 'OFF'}
             </button>
 
             <button
               type="button"
-              className="ps-live-shutter"
-              onClick={capturePhoto}
+              className="ls-shutter"
+              onClick={capture}
               disabled={loading}
               aria-label="사진 촬영"
             >
@@ -730,86 +635,75 @@ function ShootPage({ onMove }: Props) {
 
             <button
               type="button"
-              className="ps-live-btn"
-              onClick={switchCamera}
+              className="ls-button"
               disabled={loading}
+              onClick={() => {
+                setFacing(value =>
+                  value === 'environment'
+                    ? 'user'
+                    : 'environment'
+                )
+              }}
             >
               ↻ 카메라 전환
             </button>
-          </div>
 
+          </div>
         </section>
       )}
 
       {photo && (
-        <section className="ps-live-viewer">
+        <section className="ls-camera">
 
-          <div className="ps-live-topbar">
-            <div className="ps-live-label">
+          <div className="ls-toolbar">
+            <div className="ls-label">
               CAPTURED PHOTO
             </div>
 
             <button
               type="button"
-              className="ps-live-btn"
-              onClick={() => updatePhoto('')}
+              className="ls-button"
+              onClick={() => setPhoto('')}
             >
               ← 촬영 메뉴
             </button>
           </div>
 
           <img
-            className="ps-live-photo"
+            className="ls-photo"
             src={photo}
             alt="촬영한 사진"
           />
 
-          <div className="ps-live-controls">
+          <div className="ls-controls">
+
             <button
               type="button"
-              className="ps-live-btn"
-              onClick={openNativeCamera}
+              className="ls-button"
+              onClick={nativeCamera}
             >
               기본 카메라로 다시 촬영
             </button>
 
             <button
               type="button"
-              className="ps-live-btn"
-              onClick={() => void startCamera()}
+              className="ls-button"
+              onClick={openCamera}
             >
-              웹 카메라로 다시 촬영
+              실시간 다시 촬영
             </button>
 
             <button
               type="button"
-              className="ps-live-btn ps-live-primary"
-              onClick={downloadPhoto}
+              className="ls-button ls-gold"
+              onClick={download}
             >
               ↓ 사진 저장
             </button>
-          </div>
 
+          </div>
         </section>
       )}
-
-      <div className="ps-live-note">
-        <div className="ps-live-label">
-          CAMERA INFORMATION
-        </div>
-
-        <p>
-          모바일에서는 기본 카메라 촬영을,
-          PC에서는 실시간 웹 카메라 촬영을
-          추천합니다.
-        </p>
-
-        <p>
-          카메라 사용 시 브라우저의 접근 권한을
-          허용해 주세요. 촬영한 사진은 외부 서버로
-          전송하지 않습니다.
-        </p>
-      </div>
 
     </div>
   )
