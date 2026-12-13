@@ -15,7 +15,7 @@ import ComparePage from './pages/ComparePage'
 import LearningPage from './pages/LearningPage'
 import GearPage from './pages/GearPage'
 import SettingsPage from './pages/SettingsPage'
-import './App.css'
+import './index.css'
 
 export type MenuId =
   | 'dashboard'
