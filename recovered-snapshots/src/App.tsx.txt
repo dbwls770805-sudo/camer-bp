@@ -2,7 +2,19 @@ import { useState } from 'react'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
 import DashboardPage from './pages/DashboardPage'
-import PlaceholderPage from './components/PlaceholderPage'
+import ShootPage from './pages/ShootPage'
+import PracticePage from './pages/PracticePage'
+import SpotsPage from './pages/SpotsPage'
+import WeatherPage from './pages/WeatherPage'
+import RecentPage from './pages/RecentPage'
+import CameraPage from './pages/CameraPage'
+import LensPage from './pages/LensPage'
+import FilmCameraPage from './pages/FilmCameraPage'
+import FilmPage from './pages/FilmPage'
+import ComparePage from './pages/ComparePage'
+import LearningPage from './pages/LearningPage'
+import GearPage from './pages/GearPage'
+import SettingsPage from './pages/SettingsPage'
 import './App.css'
 
 export type MenuId =
@@ -58,35 +70,20 @@ function App() {
           title={heading.title}
           onMenu={() => setMobileOpen(true)}
         />
-        {active === 'dashboard' ? (
-          <DashboardPage onMove={moveTo} />
-        ) : active === 'shoot' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'practice' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'spots' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'weather' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'recent' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'camera' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'lens' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'film-camera' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'film' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'compare' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'learning' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'gear' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : active === 'settings' ? (
-          <PlaceholderPage menu={active} onMove={moveTo} />
-        ) : null}
+        {active === 'dashboard' && <DashboardPage onMove={moveTo} />}
+        {active === 'shoot' && <ShootPage onMove={moveTo} />}
+        {active === 'practice' && <PracticePage onMove={moveTo} />}
+        {active === 'spots' && <SpotsPage onMove={moveTo} />}
+        {active === 'weather' && <WeatherPage onMove={moveTo} />}
+        {active === 'recent' && <RecentPage onMove={moveTo} />}
+        {active === 'camera' && <CameraPage onMove={moveTo} />}
+        {active === 'lens' && <LensPage onMove={moveTo} />}
+        {active === 'film-camera' && <FilmCameraPage onMove={moveTo} />}
+        {active === 'film' && <FilmPage onMove={moveTo} />}
+        {active === 'compare' && <ComparePage onMove={moveTo} />}
+        {active === 'learning' && <LearningPage onMove={moveTo} />}
+        {active === 'gear' && <GearPage onMove={moveTo} />}
+        {active === 'settings' && <SettingsPage onMove={moveTo} />}
       </main>
       {mobileOpen && (
         <button
