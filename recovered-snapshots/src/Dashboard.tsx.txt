@@ -289,16 +289,73 @@ export default function Dashboard() {
     setLoadingCatalog(false);
   };
 
-  const catalogKey = section === 'film' ? 'film' : section === 'lens' ? 'lens' : 'camera';
-  const activeCatalog = catalogResults.length ? catalogResults : catalog[catalogKey];
+  const searchRegion = async () => {
+    if (!regionQuery.trim()) return;
+    setRegionMessage('지역을 검색하는 중입니다');
+    try {
+      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(regionQuery.trim())}&count=10&language=ko&countryCode=KR&format=json`);
+      if (!res.ok) throw new Error(`지역 검색 API 응답 오류 ${res.status}`);
+      const data = await res.json();
+      const result = data.results?.[0];
+      if (!result) throw new Error('대한민국의 해당 지역을 찾을 수 없습니다');
+      const region = { lat: result.latitude, lon: result.longitude, city: [result.admin1, result.name].filter((value: string, index: number, all: string[]) => value && all.indexOf(value) === index).join(' ') };
+      setLocation(region);
+      localStorage.setItem('photoshoot-region', JSON.stringify(region));
+      setRegionMessage(`${region.city}으로 지역을 변경했습니다`);
+    } catch (error) {
+      setRegionMessage(error instanceof Error ? error.message : '지역 검색에 실패했습니다');
+    }
+  };
+
+  const majorRegions = [
+    { name: '서울', lat: 37.5665, lon: 126.9780, image: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=700&q=82' },
+    { name: '부산', lat: 35.1796, lon: 129.0756, image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=82' },
+    { name: '제주', lat: 33.4996, lon: 126.5312, image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=82' },
+    { name: '강릉', lat: 37.7519, lon: 128.8761, image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=82' },
+    { name: '속초', lat: 38.2070, lon: 128.5918, image: 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=700&q=82' },
+    { name: '전주', lat: 35.8242, lon: 127.1480, image: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=700&q=82' },
+    { name: '대구', lat: 35.8714, lon: 128.6014, image: 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=700&q=82' },
+  ];
+
+  const loadNationRanking = async () => {
+    setRankLoading(true);
+    const results = await Promise.all(majorRegions.map(async (region) => {
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${region.lat}&longitude=${region.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,cloud_cover_mean,wind_speed_10m_max,weather_code&timezone=auto&forecast_days=7`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const index = forecastDay;
+        const temp = data.daily?.temperature_2m_max?.[index];
+        const precip = data.daily?.precipitation_probability_max?.[index] ?? 100;
+        const cloud = data.daily?.cloud_cover_mean?.[index] ?? 100;
+        const wind = data.daily?.wind_speed_10m_max?.[index] ?? 30;
+        const code = data.daily?.weather_code?.[index] ?? 99;
+        if (![temp, precip, cloud, wind].every((value) => typeof value === 'number') || code >= 61) return null;
+        const badWeather = precip > 70 || cloud > 90 || wind > 12;
+        let score = badWeather ? 20 : 100;
+        if (!badWeather) {
+          score -= precip * .35;
+          score -= Math.max(0, cloud - 20) * .25;
+          score -= Math.max(0, wind - 3) * 2;
+          if (temp < 5 || temp > 32) score -= 15;
+          if (rankType === '일출' || rankType === '일몰') score += cloud < 50 ? 8 : -8;
+          if (rankType === '야경' || rankType === '별') score += cloud < 30 && precip < 20 ? 12 : -12;
+        }
+        score = Math.max(0, Math.min(100, Math.round(score)));
+        const reason = badWeather ? '야외 촬영 부적합 · 강수·구름·풍속 주의' : rankType === '별' ? '맑은 하늘과 낮은 강수확률' : '낮은 강수확률과 안정적인 풍속';
+        return { name: region.name, lat: region.lat, lon: region.lon, image: region.image, temp, cloud, precip, wind, score, reason };
+      } catch { return null; }
+    }));
+    setNationRanking(results.filter((item): item is NonNullable<typeof item> => Boolean(item)).sort((a, b) => b.score - a.score));
+    setRankLoading(false);
+  };
 
   useEffect(() => {
-    if (section === 'camera' || section === 'lens' || section === 'film') {
-      searchCatalog(catalogKey);
-    }
-  }, [section]);
+    if (section === 'weather') void loadNationRanking();
+  }, [section, forecastDay, rankType]);
 
-  const suitable = weather ? weather.cloud <= 45 && weather.wind < 8 && weather.temp >= 10 && weather.temp <= 28 : false;
+  const suitable = weather ? weather.cloud <= 45 && weather.wind < 8 && weather.temp >= 10 && weather.temp <= 28 && weather.precip < 40 : false;
   const nav: [Section, string, string][] = [
     ['dashboard', '◉', '대시보드'], ['spots', '⌖', '명소 탐색'], ['practice', '◎', '가상 연습'], ['weather', '☀', '날씨 촬영'], ['journal', '▧', '최근 촬영'],
   ];
