@@ -126,10 +126,7 @@ function App() {
         />
 
         {active === 'dashboard' && (
-          <DashboardPage
-            onMove={moveTo}
-            records={practiceRecords}
-          />
+          <DashboardPage onMove={moveTo} />
         )}
 
         {active === 'shoot' && (
