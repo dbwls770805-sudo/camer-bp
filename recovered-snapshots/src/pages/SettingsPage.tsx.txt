@@ -292,6 +292,39 @@ function SettingsPage(
         }
 
         .ps-settings button.ps-settings-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  word-break: keep-all;
+  line-height: 1;
+  font-size: 14px;
+  font-weight: 700;
+  background: #c8a66b;
+  color: #17140f;
+  border: 1px solid #c8a66b;
+  border-radius: 8px;
+}
+
+.ps-settings button.ps-settings-add:hover {
+  background: #e4c58b;
+}
+
+.ps-settings button.ps-settings-add:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.ps-settings .ps-settings-form input {
+  height: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
           background: #c8a66b;
           color: #17140f;
           border-color: #c8a66b;
