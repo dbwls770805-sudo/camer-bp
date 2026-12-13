@@ -126,11 +126,10 @@ function Sidebar({
           <p>장비</p>
 
           {item({
-            id: 'camera-guide',
-            icon: '▣',
-            label: '카메라 찾기',
-          })}
-
+  id: 'camera',
+  icon: '▣',
+  label: '카메라 찾기',
+})}
           <button
             className="nav-item"
             type="button"
