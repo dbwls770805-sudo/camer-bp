@@ -1,6 +1,6 @@
 import type { PracticeRecord } from '../types'
 
-function RecentPage({ records, onMove }: { records: PracticeRecord[]; onMove: (menu: MenuId) => void }) {
+function RecentPage({ records }: { records: PracticeRecord[] }) {
   return (
     <section className="recent-practice-page">
       <div className="recent-practice-grid">
