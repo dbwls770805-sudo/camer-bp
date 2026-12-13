@@ -60,9 +60,33 @@ function App() {
         />
         {active === 'dashboard' ? (
           <DashboardPage onMove={moveTo} />
-        ) : (
+        ) : active === 'shoot' ? (
           <PlaceholderPage menu={active} onMove={moveTo} />
-        )}
+        ) : active === 'practice' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'spots' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'weather' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'recent' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'camera' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'lens' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'film-camera' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'film' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'compare' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'learning' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'gear' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : active === 'settings' ? (
+          <PlaceholderPage menu={active} onMove={moveTo} />
+        ) : null}
       </main>
       {mobileOpen && (
         <button
