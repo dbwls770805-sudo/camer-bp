@@ -670,7 +670,7 @@ function WeatherPage(
   // 개선된 주변 명소 추천
   useEffect(() => {
     const controller = new AbortController()
-    const center = origin || city
+    const center = city
 
     setRecommendLoading(true)
     setRecommendError('')
@@ -814,7 +814,7 @@ function WeatherPage(
     void recommend()
 
     return () => controller.abort()
-  }, [origin, city, radius, refresh])
+  }, [city, radius, refresh])
 
   const rankedCities = [...national]
     .filter(item =>
@@ -1348,7 +1348,11 @@ function WeatherPage(
       {/* 주변 명소 추천 */}
       <div className="pw-card">
         <div className="pw-heading">
-          <h3>내 주변 촬영 명소 TOP 3</h3>
+         <h3>
+  {city.name === '현재 위치'
+    ? '내 주변 촬영 명소'
+    : `${city.name} 주변 촬영 명소`} TOP 3
+</h3>
 
           <select
             value={radius}
@@ -1366,7 +1370,9 @@ function WeatherPage(
         </div>
 
         <small>
-          {origin ? '현재 위치' : city.name + ' 중심 좌표'}
+          {city.name === '현재 위치'
+  ? '현재 위치'
+  : city.name + ' 중심 좌표'}
           {' '}기준 · 직선거리 · 날씨 분석
         </small>
 
