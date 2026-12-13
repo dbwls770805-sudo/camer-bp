@@ -468,7 +468,7 @@ blockquote { border-left:4px solid var(--lime); margin-left:0; padding-left:16px
 </tr>
 </tbody>
 </table>
-<h2>4. 외부 연동 및 공개 API</h2>
+<h2>8. 외부 연동 및 공개 API</h2>
 
 <table>
   <thead>
