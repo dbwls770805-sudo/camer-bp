@@ -1,5 +1,37 @@
+import type { PracticeRecord } from '../types'
 import PlaceholderPage from '../components/PlaceholderPage'
 import type { MenuId } from '../App'
 
-function RecentPage({ onMove }: { onMove: (menu: MenuId) => void }) { return <PlaceholderPage menu="recent" onMove={onMove} /> }
+function RecentPage({ records, onMove }: { records: PracticeRecord[]; onMove: (menu: MenuId) => void }) {
+  return (
+    <section className="recent-practice-page">
+      <div className="recent-practice-grid">
+        {records.length === 0 ? (
+          <div className="recent-empty">
+            <strong>아직 가상 촬영 기록이 없습니다</strong>
+            <span>가상 촬영 화면에서 셔터를 누르면 현재 시야 방향이 저장됩니다.</span>
+          </div>
+        ) : (
+          records.map((record) => (
+            <article className="recent-practice-card" key={record.id}>
+              <div className="recent-record-preview">
+                <span>{record.source === 'kakao-roadview' ? 'KAKAO ROADVIEW' : 'MAPILLARY'}</span>
+                <b>{record.heading}°</b>
+              </div>
+              <div className="recent-record-info">
+                <strong>{record.title}</strong>
+                <small>{record.date}</small>
+                <span>GPS {record.latitude.toFixed(5)}, {record.longitude.toFixed(5)}</span>
+                <span>방향 {record.heading}° · 상하 {record.pitch}° · 확대 {record.zoom.toFixed(1)}배</span>
+                {record.panoId && <span>PANO {record.panoId}</span>}
+                {record.imageId && <span>IMAGE {record.imageId}</span>}
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  )
+}
+
 export default RecentPage
