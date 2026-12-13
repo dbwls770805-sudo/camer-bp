@@ -228,7 +228,7 @@ export default function Dashboard() {
     setLoadingCatalog(true);
     const queryText = catalogQuery.trim() || ({ camera: 'digital camera', lens: 'camera lens', film: 'film camera' }[kind]);
     try {
-      const api = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(queryText)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*`;
+      const api = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(queryText)}&gsrnamespace=6&gsrlimit=24&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*`;
       const res = await fetch(api);
       const data = await res.json();
       const items = Object.values(data.query?.pages || {}).map((page: any, index: number) => ({
