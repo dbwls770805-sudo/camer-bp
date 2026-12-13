@@ -185,6 +185,7 @@ export default function Dashboard() {
             code: data.daily.weather_code[index] ?? 0,
           })),
         });
+        setWeatherError(null);
       } catch (error) {
         setWeather(null);
         setWeatherError(error instanceof Error ? error.message : '날씨 정보를 불러올 수 없습니다');
