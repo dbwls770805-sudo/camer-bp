@@ -343,36 +343,13 @@ export default function Dashboard() {
       {cameraOpen && <div className="camera-modal"><div className="camera-stage">{shotFlash && <div className="flash"></div>}<video ref={videoRef} autoPlay playsInline muted /><canvas ref={canvasRef} /><div className="camera-overlay"><span>{weather?.temp ?? 22}°C · ISO {weather && weather.cloud > 60 ? 400 : 100}</span><strong>LIVE</strong></div><button className="close-camera" onClick={closeCamera}>×</button><div className="camera-controls"><button onClick={takePhoto} className="shutter"><span></span></button></div></div></div>}
       {selectedPhoto && <div className="photo-modal" onClick={() => setSelectedPhoto(null)}><div className="photo-detail" onClick={(e) => e.stopPropagation()}><button className="close-detail" onClick={() => setSelectedPhoto(null)}>×</button><img src={selectedPhoto.src} alt=""/><div><small>{selectedPhoto.origin === 'community' ? 'COMMUNITY PHOTO' : 'MY PHOTO'}</small><h2>{selectedPhoto.title}</h2><p>{selectedPhoto.settings}</p></div></div></div>}
       {section === 'practice' && (
-          <section className="content-section practice-section">
-            <div className="section-toolbar"><div><span>GPS 기반 가상 촬영 스튜디오</span><h2>{places[practicePos.scene]?.name || '서울숲'} 촬영 연습</h2></div><button onClick={() => setPracticePos((p) => ({ ...p, lat: location.lat, lon: location.lon, heading: 0 }))}>내 위치로 이동</button></div>
-            <div className="practice-layout">
-              <div className="practice-view" style={{ '--heading': `${practicePos.heading}deg`, '--practice-zoom': practicePos.zoom } as React.CSSProperties}>
-                <div className="practice-sky"></div>
-                <div className="practice-landscape"></div>
-                <div className="practice-road"></div>
-                <div className="practice-trees"><span></span><span></span><span></span><span></span><span></span></div>
-                <div className="practice-grid"></div>
-                <div className="practice-overlay"><span>GPS {practicePos.lat.toFixed(5)}, {practicePos.lon.toFixed(5)}</span><b>LIVE PRACTICE</b></div>
-                <div className="practice-controls">
-                  <button onClick={() => setPracticePos((p) => ({ ...p, heading: p.heading - 15 }))}>← 회전</button>
-                  <button onClick={() => setPracticePos((p) => ({ ...p, zoom: Math.min(1.35, p.zoom + 0.08) }))}>＋ 확대</button>
-                  <button onClick={() => setPracticePos((p) => ({ ...p, zoom: Math.max(.85, p.zoom - 0.08) }))}>－ 축소</button>
-                  <button onClick={() => setPracticePos((p) => ({ ...p, heading: p.heading + 15 }))}>회전 →</button>
-                </div>
-                <button className="practice-shutter" onClick={() => {
-                  const next: Photo = { id: crypto.randomUUID(), src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1000&q=85', title: '가상 촬영 연습', date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: `가상 연습 · F/4 · 1/250 · ISO 100 · 방향 ${practicePos.heading}°`, origin: 'mine' };
-                  setPhotos((current) => [next, ...current].slice(0, 20));
-                  setShotFlash(true); window.setTimeout(() => setShotFlash(false), 180);
-                }}><span></span></button>
-              </div>
-              <aside className="practice-side">
-                <div><span>현재 위치</span><strong>{places[practicePos.scene]?.name || '서울숲'}</strong><small>{practicePos.lat.toFixed(5)} / {practicePos.lon.toFixed(5)}</small></div>
-                <div><span>촬영 방향</span><strong>{practicePos.heading}°</strong></div>
-                <div><span>추천 설정</span><strong>F/4 · 1/250 · ISO 100</strong></div>
-                <div className="practice-place-list">{places.map((place, index) => <button key={index} onClick={() => setPracticePos((p) => ({ ...p, lat: place.lat, lon: place.lon, scene: index }))}>{place.name}</button>)}</div>
-              </aside>
-            </div>
-          </section>
+          <VirtualPractice
+            places={places}
+            initialPlace={places[practicePos.scene]}
+            location={location}
+            weather={weather}
+            onCapture={(photo) => setPhotos((current) => [photo, ...current].slice(0, 20))}
+          />
         )}
     </div>
   );
