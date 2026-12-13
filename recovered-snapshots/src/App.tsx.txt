@@ -51,7 +51,7 @@ const titles: Record<MenuId, { eyebrow: string; title: string }> = {
   film: { eyebrow: 'Film stock', title: '필름 소개' },
   compare: { eyebrow: 'Specification', title: '카메라 비교' },
   learning: { eyebrow: 'Photo school', title: '사진 촬영 학습' },
-  gear: { eyebrow: 'My collection', title: '내 장비' },
+ gear: { eyebrow: 'Photography tips', title: '촬영팁' },
   settings: { eyebrow: 'Preferences', title: '설정' },
 }
 
