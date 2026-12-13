@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from 'react'
+import { savePracticeImage } from './practiceStorage'
 import type { PracticeRecord } from './types'
 import Sidebar from './components/Sidebar.tsx'
 import Header from './components/Header.tsx'
@@ -54,17 +56,51 @@ const titles: Record<MenuId, { eyebrow: string; title: string }> = {
 function App() {
   const [active, setActive] = useState<MenuId>('dashboard')
   const [mobileOpen, setMobileOpen] = useState(false)
+
   const [practiceRecords, setPracticeRecords] = useState<PracticeRecord[]>(() => {
-    try { return JSON.parse(localStorage.getItem('photoshoot-practice') || '[]') as PracticeRecord[] }
-    catch { return [] }
+    try {
+      return JSON.parse(
+        localStorage.getItem('photoshoot-practice') || '[]'
+      ) as PracticeRecord[]
+    } catch {
+      return []
+    }
   })
 
   useEffect(() => {
-    localStorage.setItem('photoshoot-practice', JSON.stringify(practiceRecords))
+    try {
+      localStorage.setItem(
+        'photoshoot-practice',
+        JSON.stringify(practiceRecords)
+      )
+    } catch (error) {
+      console.error('촬영 기록 저장 실패', error)
+    }
   }, [practiceRecords])
 
-  const addPracticeRecord = (record: PracticeRecord) => {
-    setPracticeRecords((current) => [record, ...current].slice(0, 30))
+  const addPracticeRecord = (
+    record: PracticeRecord,
+    previewBlob?: Blob
+  ) => {
+    setPracticeRecords(current =>
+      [record, ...current].slice(0, 30)
+    )
+
+    if (previewBlob) {
+      void savePracticeImage(record.id, previewBlob)
+        .then(() => {
+          setPracticeRecords(current =>
+            current.map(item =>
+              item.id === record.id
+                ? { ...item, previewStored: true }
+                : item
+            )
+          )
+        })
+        .catch(error =>
+          console.error('미리보기 저장 실패', error)
+        )
+    }
   }
 
   const moveTo = (menu: MenuId) => {
@@ -76,28 +112,79 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar active={active} onMove={moveTo} open={mobileOpen} />
+      <Sidebar
+        active={active}
+        onMove={moveTo}
+        open={mobileOpen}
+      />
+
       <main className="main-stage">
         <Header
           eyebrow={heading.eyebrow}
           title={heading.title}
           onMenu={() => setMobileOpen(true)}
         />
-        {active === 'dashboard' && <DashboardPage onMove={moveTo} />}
-        {active === 'shoot' && <ShootPage onMove={moveTo} />}
-        {active === 'practice' && <PracticePage onCapture={addPracticeRecord} />}
-        {active === 'spots' && <SpotsPage onMove={moveTo} />}
-        {active === 'weather' && <WeatherPage onMove={moveTo} />}
-        {active === 'recent' && <RecentPage records={practiceRecords} />}
-        {active === 'camera' && <CameraPage onMove={moveTo} />}
-        {active === 'lens' && <LensPage onMove={moveTo} />}
-        {active === 'film-camera' && <FilmCameraPage onMove={moveTo} />}
-        {active === 'film' && <FilmPage onMove={moveTo} />}
-        {active === 'compare' && <ComparePage onMove={moveTo} />}
-        {active === 'learning' && <LearningPage onMove={moveTo} />}
-        {active === 'gear' && <GearPage onMove={moveTo} />}
-        {active === 'settings' && <SettingsPage onMove={moveTo} />}
+
+        {active === 'dashboard' && (
+          <DashboardPage
+            onMove={moveTo}
+            records={practiceRecords}
+          />
+        )}
+
+        {active === 'shoot' && (
+          <ShootPage onMove={moveTo} />
+        )}
+
+        {active === 'practice' && (
+          <PracticePage onCapture={addPracticeRecord} />
+        )}
+
+        {active === 'spots' && (
+          <SpotsPage onMove={moveTo} />
+        )}
+
+        {active === 'weather' && (
+          <WeatherPage onMove={moveTo} />
+        )}
+
+        {active === 'recent' && (
+          <RecentPage records={practiceRecords} />
+        )}
+
+        {active === 'camera' && (
+          <CameraPage onMove={moveTo} />
+        )}
+
+        {active === 'lens' && (
+          <LensPage onMove={moveTo} />
+        )}
+
+        {active === 'film-camera' && (
+          <FilmCameraPage onMove={moveTo} />
+        )}
+
+        {active === 'film' && (
+          <FilmPage onMove={moveTo} />
+        )}
+
+        {active === 'compare' && (
+          <ComparePage onMove={moveTo} />
+        )}
+
+        {active === 'learning' && (
+          <LearningPage onMove={moveTo} />
+        )}
+
+        {active === 'gear' && (
+          <GearPage onMove={moveTo} />
+        )}
+
+        {active === 'settings' && (
+          <SettingsPage onMove={moveTo} />
+        )}
       </main>
+
       {mobileOpen && (
         <button
           className="mobile-backdrop"
