@@ -511,7 +511,7 @@ export default function Dashboard() {
       {section === 'practice' && (
           <VirtualPractice
             places={places}
-            initialPlace={places[practicePos.scene]}
+            initialPlace={places[practicePos.scene] || places[0] || { name: '서울숲', lat: 37.5446, lon: 127.037, kind: '도심 풍경', distance: 1.8 }}
             location={location}
             weather={weather}
             onCapture={(photo) => setPhotos((current) => [photo, ...current].slice(0, 20))}
