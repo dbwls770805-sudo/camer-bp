@@ -267,12 +267,14 @@ export default function Dashboard() {
     });
     let exifText = '촬영 설정값 직접 입력 필요';
     try {
-      const tags = await ExifReader.load(file);
-      const iso = tags.ISOSpeedRatings?.description;
-      const aperture = tags.FNumber?.description;
-      const shutter = tags.ExposureTime?.description;
-      const focal = tags.FocalLength?.description;
-      exifText = [aperture ? `F/${aperture}` : '', shutter ? `${shutter}s` : '', iso ? `ISO ${iso}` : '', focal ? `${focal}` : ''].filter(Boolean).join(' · ') || exifText;
+      const tags = await exifr.parse(file, ['Make', 'Model', 'LensModel', 'FNumber', 'ExposureTime', 'ISO', 'FocalLength', 'latitude', 'longitude']);
+      const cameraName = [tags?.Make, tags?.Model].filter(Boolean).join(' ');
+      const lensName = tags?.LensModel ? String(tags.LensModel) : '';
+      const aperture = typeof tags?.FNumber === 'number' ? `F/${tags.FNumber}` : '';
+      const shutter = typeof tags?.ExposureTime === 'number' ? `${tags.ExposureTime}s` : '';
+      const iso = typeof tags?.ISO === 'number' ? `ISO ${tags.ISO}` : '';
+      const focal = typeof tags?.FocalLength === 'number' ? `${tags.FocalLength}mm` : '';
+      exifText = [cameraName, lensName, aperture, shutter, iso, focal].filter(Boolean).join(' · ') || exifText;
     } catch {}
     const next: Photo = { id: crypto.randomUUID(), src, title: file.name.replace(/\.[^.]+$/, ''), date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: exifText, origin: 'mine' };
     setPhotos((current) => [next, ...current].slice(0, 20));
