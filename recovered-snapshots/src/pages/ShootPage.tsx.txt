@@ -1,0 +1,5 @@
+import PlaceholderPage from '../components/PlaceholderPage'
+import type { MenuId } from '../App'
+
+function ShootPage({ onMove }: { onMove: (menu: MenuId) => void }) { return <PlaceholderPage menu="shoot" onMove={onMove} /> }
+export default ShootPage
