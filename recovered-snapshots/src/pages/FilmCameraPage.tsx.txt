@@ -1320,7 +1320,12 @@ function ProductImage({
   name: string
   film?: boolean
 }) {
-  const { info, loading } = useWiki(name)
+  const cameraResult = useWiki(film ? '' : name)
+const filmResult = useFilmPhoto(film ? name : '')
+
+const { info, loading } = film
+  ? filmResult
+  : cameraResult
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
