@@ -1,4 +1,5 @@
 
+
 import { useState } from 'react'
 import type { MenuId } from '../App'
 
@@ -45,19 +46,28 @@ Zenit;제니트;Zenit E|Zenit EM|Zenit TTL|Zenit 11|Zenit 12XP|Zenit 122
 Cosina;코시나;CT-1|CT-1A|CT-1 Super|CT-10|C1|C2|C3
 `
 
-const models = catalog.trim()
+const models = catalog
+  .trim()
   .split(/\r?\n/)
   .flatMap((line) => {
-    const [brand = '', korean = '', names = ''] =
-      line.split(';')
+    const [
+      brand = '',
+      korean = '',
+      names = '',
+    ] = line.split(';')
 
-    return names.split('|').filter(Boolean).map((name) => ({
-      name: name.toLowerCase().startsWith(brand.toLowerCase() + ' ')
-        ? name
-        : `${brand} ${name}`,
-      korean,
-      brand,
-    }))
+    return names
+      .split('|')
+      .filter(Boolean)
+      .map((name) => ({
+        name: name.toLowerCase().startsWith(
+          brand.toLowerCase() + ' '
+        )
+          ? name
+          : `${brand} ${name}`,
+        brand,
+        korean,
+      }))
   })
 
 function normalize(text: string) {
@@ -73,14 +83,15 @@ function readCameras(): Camera[] {
       localStorage.getItem(STORAGE_KEY) || '[]'
     )
 
-    return Array.isArray(data)
-      ? data.filter((item) =>
-          item &&
-          typeof item.id === 'string' &&
-          typeof item.name === 'string' &&
-          typeof item.purchaseDate === 'string'
-        )
-      : []
+    if (!Array.isArray(data)) return []
+
+    return data.filter(
+      (item) =>
+        item &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.purchaseDate === 'string'
+    )
   } catch {
     return []
   }
@@ -94,26 +105,29 @@ function SettingsPage(
 
   const [query, setQuery] = useState('')
   const [purchaseDate, setPurchaseDate] = useState('')
+  const [notice, setNotice] = useState('')
+
   const [selected, setSelected] =
     useState<(typeof models)[number] | null>(null)
 
-  const [notice, setNotice] = useState('')
-
-  const keywords = query.trim()
+  const keywords = query
+    .trim()
     .split(/\s+/)
     .map(normalize)
     .filter(Boolean)
 
   const results = keywords.length
-    ? models.filter((model) => {
-        const text = normalize(
-          `${model.name} ${model.korean}`
-        )
+    ? models
+        .filter((model) => {
+          const text = normalize(
+            `${model.name} ${model.korean}`
+          )
 
-        return keywords.every((word) =>
-          text.includes(word)
-        )
-      }).slice(0, 50)
+          return keywords.every(
+            (keyword) => text.includes(keyword)
+          )
+        })
+        .slice(0, 50)
     : []
 
   function save(next: Camera[]) {
@@ -140,9 +154,10 @@ function SettingsPage(
     }
 
     const camera: Camera = {
-      id: typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random()}`,
+      id:
+        typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random()}`,
       name,
       brand: selected?.brand || '',
       purchaseDate,
@@ -157,23 +172,31 @@ function SettingsPage(
   }
 
   function removeCamera(camera: Camera) {
-    if (!window.confirm(
-      `${camera.name}을(를) 삭제하시겠습니까?`
-    )) return
+    if (
+      !window.confirm(
+        `${camera.name}을(를) 삭제하시겠습니까?`
+      )
+    ) return
 
-    if (save(cameras.filter(
-      (item) => item.id !== camera.id
-    ))) {
+    if (
+      save(
+        cameras.filter(
+          (item) => item.id !== camera.id
+        )
+      )
+    ) {
       setNotice(`${camera.name} 삭제 완료`)
     }
   }
 
   function updateDate(id: string, date: string) {
-    if (save(cameras.map((camera) =>
+    const next = cameras.map((camera) =>
       camera.id === id
         ? { ...camera, purchaseDate: date }
         : camera
-    ))) {
+    )
+
+    if (save(next)) {
       setNotice('구매 날짜가 수정되었습니다.')
     }
   }
@@ -192,12 +215,12 @@ function SettingsPage(
         }
 
         .ps-settings-hero {
+          padding: 28px;
           border: 1px solid #403829;
           border-radius: 12px;
           background: linear-gradient(
             135deg, #2e2619, #17140f
           );
-          padding: 28px;
           margin-bottom: 20px;
         }
 
@@ -233,10 +256,10 @@ function SettingsPage(
           margin: 0 0 20px;
         }
 
-        .ps-settings-form {
+        .ps-settings .ps-settings-form {
           display: grid;
           grid-template-columns:
-            minmax(0, 1fr) 180px 130px;
+            minmax(0, 1fr) 180px 140px;
           gap: 12px;
           align-items: end;
         }
@@ -255,8 +278,9 @@ function SettingsPage(
         .ps-settings input {
           width: 100%;
           min-width: 0;
+          height: 44px;
           min-height: 44px;
-          padding: 12px;
+          padding: 10px 12px;
           background: #15130e;
           color: #f5eddb;
           border: 1px solid #514633;
@@ -265,6 +289,7 @@ function SettingsPage(
           font-size: 13px;
           outline: none;
           color-scheme: dark;
+          box-sizing: border-box;
         }
 
         .ps-settings input:focus {
@@ -286,50 +311,35 @@ function SettingsPage(
           background: #393020;
         }
 
-        .ps-settings button:disabled {
-          opacity: .4;
-          cursor: not-allowed;
-        }
+        /* 장비 추가 버튼 */
 
         .ps-settings button.ps-settings-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 16px;
-  box-sizing: border-box;
-  white-space: nowrap;
-  word-break: keep-all;
-  line-height: 1;
-  font-size: 14px;
-  font-weight: 700;
-  background: #c8a66b;
-  color: #17140f;
-  border: 1px solid #c8a66b;
-  border-radius: 8px;
-}
-
-.ps-settings button.ps-settings-add:hover {
-  background: #e4c58b;
-}
-
-.ps-settings button.ps-settings-add:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.ps-settings .ps-settings-form input {
-  height: 44px;
-  min-height: 44px;
-  box-sizing: border-box;
-}
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 44px !important;
+          min-height: 44px !important;
+          max-height: 44px !important;
+          padding: 0 12px !important;
           background: #c8a66b;
           color: #17140f;
-          border-color: #c8a66b;
+          border: 1px solid #c8a66b;
+          border-radius: 8px;
+          font-size: 13px;
           font-weight: 700;
-          min-height: 44px;
+          line-height: 1;
+          white-space: nowrap;
+          word-break: keep-all;
+        }
+
+        .ps-settings button.ps-settings-add:hover {
+          background: #e4c58b;
+        }
+
+        .ps-settings button.ps-settings-add:disabled {
+          opacity: .45;
+          cursor: not-allowed;
         }
 
         .ps-settings-results {
@@ -378,49 +388,117 @@ function SettingsPage(
           gap: 12px;
         }
 
-        .ps-settings-camera {
-          display: grid;
-          grid-template-columns:
-            60px minmax(0, 1fr) 180px auto;
-          align-items: center;
+        /* 보유 장비 카드 */
+
+        .ps-settings .ps-settings-camera {
+          position: relative;
+          display: flex;
+          align-items: flex-start;
           gap: 16px;
+          padding: 18px;
+          padding-right: 68px;
           border: 1px solid #403829;
           border-radius: 10px;
-          padding: 18px;
           background: #211d15;
+          min-width: 0;
         }
 
-        .ps-settings-icon {
+        .ps-settings .ps-settings-icon {
+          flex: 0 0 56px;
           width: 56px;
           height: 56px;
-          display: grid;
-          place-items: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           background: #30291b;
           border: 1px solid #6b5735;
           border-radius: 10px;
           color: #d7b578;
         }
 
-        .ps-settings-camera h4 {
+        .ps-settings-camera-info {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .ps-settings-camera-info h4 {
           color: #f4ecdb;
           font-size: 17px;
-          margin: 0 0 8px;
+          margin: 0 0 7px;
           overflow-wrap: anywhere;
         }
 
-        .ps-settings-camera small {
+        .ps-settings-camera-info small {
           color: #b7aa91;
           font-size: 12px;
         }
 
+        /* 작은 구매 날짜 입력창 */
+
+        .ps-settings .ps-settings-date {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          width: 150px;
+          max-width: 100%;
+          margin-top: 12px;
+        }
+
+        .ps-settings .ps-settings-date label {
+          font-size: 11px;
+          margin-bottom: 6px;
+          color: #b7aa91;
+        }
+
+        .ps-settings .ps-settings-date input {
+          display: block;
+          width: 150px !important;
+          max-width: 100%;
+          height: 34px !important;
+          min-height: 34px !important;
+          padding: 5px 8px !important;
+          font-size: 12px;
+          border: 1px solid #514633;
+          border-radius: 7px;
+          background: #15130e;
+          color: #f5eddb;
+          color-scheme: dark;
+        }
+
+        /* 오른쪽 상단 휴지통 버튼 */
+
         .ps-settings button.ps-settings-delete {
-          color: #e6a29a;
+          position: absolute;
+          top: 16px;
+          right: 16px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          width: 34px !important;
+          min-width: 34px !important;
+          max-width: 34px !important;
+          height: 34px !important;
+          min-height: 34px !important;
+          max-height: 34px !important;
+          padding: 0 !important;
+          margin: 0;
+          border: 1px solid #69443c;
+          border-radius: 7px;
           background: #32221d;
-          border-color: #69443c;
+          color: #e6a29a;
+          cursor: pointer;
         }
 
         .ps-settings button.ps-settings-delete:hover {
           background: #4c2b24;
+          border-color: #ba7564;
+        }
+
+        .ps-settings-delete svg {
+          width: 17px;
+          height: 17px;
+          flex-shrink: 0;
+          pointer-events: none;
         }
 
         .ps-settings-empty {
@@ -433,19 +511,13 @@ function SettingsPage(
         }
 
         @media (max-width: 850px) {
-          .ps-settings-form {
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1fr) 180px 150px;
-  gap: 12px;
-  align-items: end;
-}
-            grid-template-columns: 1fr;
+          .ps-settings .ps-settings-form {
+            grid-template-columns:
+              minmax(0, 1fr) 140px;
           }
 
-          .ps-settings-camera {
-            grid-template-columns:
-              56px minmax(0, 1fr);
+          .ps-settings-search-field {
+            grid-column: 1 / -1;
           }
         }
 
@@ -455,18 +527,36 @@ function SettingsPage(
             padding: 16px;
           }
 
-          .ps-settings-camera {
-            padding: 12px;
+          .ps-settings .ps-settings-form {
+            grid-template-columns: 1fr;
+          }
+
+          .ps-settings .ps-settings-camera {
+            padding: 14px;
+            padding-right: 56px;
             gap: 10px;
+          }
+
+          .ps-settings .ps-settings-icon {
+            flex-basis: 40px;
+            width: 40px;
+            height: 40px;
+          }
+
+          .ps-settings-camera-info h4 {
+            font-size: 15px;
+          }
+
+          .ps-settings button.ps-settings-delete {
+            top: 12px;
+            right: 12px;
           }
         }
       `}</style>
 
       <div className="ps-settings-hero">
         <small>PREFERENCES / MY COLLECTION</small>
-
         <h2>내 장비 관리</h2>
-
         <p>
           내가 보유한 카메라와 구매 날짜를
           한곳에서 관리하세요.
@@ -477,7 +567,7 @@ function SettingsPage(
         <h3>+ 카메라 등록</h3>
 
         <div className="ps-settings-form">
-          <div className="ps-settings-field">
+          <div className="ps-settings-field ps-settings-search-field">
             <label htmlFor="settings-camera-search">
               카메라 모델 검색
             </label>
@@ -554,13 +644,16 @@ function SettingsPage(
 
         <p className="ps-settings-hint">
           디지털카메라와 필름카메라 모델을 검색할 수
-          있습니다. 구매일을 모르는 경우 비워 두고
-          나중에 수정할 수 있습니다.
+          있습니다. 구매일은 등록 후에도 수정할 수
+          있습니다.
         </p>
       </div>
 
       {notice && (
-        <div className="ps-settings-notice" role="status">
+        <div
+          className="ps-settings-notice"
+          role="status"
+        >
           {notice}
         </div>
       )}
@@ -582,47 +675,69 @@ function SettingsPage(
               >
                 <div className="ps-settings-icon">
                   <svg
-                    width="30"
-                    height="30"
+                    width="28"
+                    height="28"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.4"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
                     <path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
                     <circle cx="12" cy="13" r="4" />
                   </svg>
                 </div>
 
-                <div>
+                <div className="ps-settings-camera-info">
                   <h4>{camera.name}</h4>
-                  <small>{camera.brand || '보유 카메라'}</small>
-                </div>
 
-                <div>
-                  <label htmlFor={`date-${camera.id}`}>
-                    구매 날짜
-                  </label>
+                  <small>
+                    {camera.brand || '보유 카메라'}
+                  </small>
 
-                  <input
-                    id={`date-${camera.id}`}
-                    type="date"
-                    value={camera.purchaseDate}
-                    onChange={(event) =>
-                      updateDate(
-                        camera.id,
-                        event.target.value
-                      )
-                    }
-                  />
+                  <div className="ps-settings-date">
+                    <label htmlFor={`date-${camera.id}`}>
+                      구매 날짜
+                    </label>
+
+                    <input
+                      id={`date-${camera.id}`}
+                      type="date"
+                      value={camera.purchaseDate}
+                      onChange={(event) =>
+                        updateDate(
+                          camera.id,
+                          event.target.value
+                        )
+                      }
+                    />
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   className="ps-settings-delete"
+                  title="장비 삭제"
+                  aria-label={`${camera.name} 삭제`}
                   onClick={() => removeCamera(camera)}
                 >
-                  삭제
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="M5 6l1 14h12l1-14" />
+                    <path d="M10 10v6" />
+                    <path d="M14 10v6" />
+                  </svg>
                 </button>
               </article>
             ))}
@@ -640,4 +755,3 @@ function SettingsPage(
 }
 
 export default SettingsPage
-
