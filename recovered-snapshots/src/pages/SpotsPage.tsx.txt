@@ -312,60 +312,80 @@ function loadKakao(): Promise<any> {
   return kakaoPromise
 }
 
+
 async function getWikiInfo(name: string) {
-  const params = new URLSearchParams({
-    action: 'query',
-    generator: 'search',
-    gsrsearch: name,
-    gsrlimit: '1',
-    prop: 'pageimages|extracts|info',
-    piprop: 'thumbnail',
-    pithumbsize: '700',
-    exintro: '1',
-    explaintext: '1',
-    exsentences: '3',
-    inprop: 'url',
-    format: 'json',
-    origin: '*',
-  })
-
-  const response = await fetch(
-    `https://ko.wikipedia.org/w/api.php?${params}`
-  )
-
-  if (!response.ok) return null
-
-  const data = await response.json()
-
-  const pages = Object.values(
-    data.query?.pages || {}
-  ) as Array<{
-    title?: string
-    thumbnail?: { source: string }
-    extract?: string
-    fullurl?: string
-  }>
-
-  const page = pages[0]
-
-  if (!page) return null
-
-  // 관련 없는 검색 결과의 사진 사용 방지
-  const normalize = (value: string) =>
-    value.replace(/\s/g, '')
-
-  if (
-    !normalize(page.title || '').includes(normalize(name)) &&
-    !normalize(name).includes(normalize(page.title || ''))
-  ) {
-    return null
+  const aliases: Record<string, string[]> = {
+    '남산서울타워': ['N서울타워', '남산타워', 'N Seoul Tower'],
+    '경포해변': ['경포해수욕장', '경포대', 'Gyeongpo Beach'],
+    '순천만습지': ['순천만', '순천만 자연생태공원', 'Suncheon Bay'],
+    '광안리해수욕장': ['광안리해수욕장', 'Gwangalli Beach'],
+    '해운대해수욕장': ['해운대해수욕장', 'Haeundae Beach'],
+    '세종호수공원': ['세종호수공원', 'Sejong Lake Park'],
+    '동궁과 월지': ['경주 동궁과 월지', 'Donggung Palace and Wolji Pond'],
+    '서울숲': ['서울숲', 'Seoul Forest'],
   }
 
-  return {
-    image: page.thumbnail?.source,
-    description: page.extract,
-    wiki: page.fullurl,
+  const names = [...new Set([name, ...(aliases[name] || [])])]
+
+  let fallback = null
+
+  for (const title of names) {
+    try {
+      const language = /^[a-zA-Z]/.test(title) ? 'en' : 'ko'
+
+      const params = new URLSearchParams({
+        action: 'query',
+        titles: title,
+        redirects: '1',
+        prop: 'pageimages|extracts|info',
+        piprop: 'thumbnail',
+        pilicense: 'free',
+        pithumbsize: '900',
+        exintro: '1',
+        explaintext: '1',
+        exsentences: '3',
+        inprop: 'url',
+        format: 'json',
+        origin: '*',
+      })
+
+      const response = await fetch(
+        `https://${language}.wikipedia.org/w/api.php?${params}`
+      )
+
+      if (!response.ok) continue
+
+      const data = await response.json()
+
+      const pages = Object.values(
+        data.query?.pages || {}
+      ) as Array<{
+        missing?: string
+        title?: string
+        thumbnail?: { source: string }
+        extract?: string
+        fullurl?: string
+      }>
+
+      const page = pages[0]
+
+      if (!page || page.missing !== undefined) continue
+
+      const result = {
+        image: page.thumbnail?.source,
+        description: language === 'ko' ? page.extract : undefined,
+        wiki: page.fullurl,
+      }
+
+      if (result.image) return result
+
+      fallback = fallback || result
+    } catch {
+      continue
+    }
   }
+
+  return fallback
 }
 
 function readFavorites(): Spot[] {
@@ -379,6 +399,7 @@ function readFavorites(): Spot[] {
     return []
   }
 }
+
 
 function SpotsPage(
   _props: { onMove: (menu: MenuId) => void }
