@@ -992,6 +992,17 @@ function DashboardPage({ onMove }: DashboardProps) {
             animation: none;
           }
         }
+          .dashboard-page .spot-row > img,
+.dashboard-page .spot-row > .dash-spot-icon {
+  width: 76px !important;
+  min-width: 76px !important;
+  max-width: 76px !important;
+  height: 62px !important;
+  flex: 0 0 76px !important;
+  object-fit: cover;
+  border-radius: 6px;
+  margin: 0;
+}
       `}</style>
 
       <div className="hero-row">
