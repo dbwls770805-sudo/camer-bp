@@ -563,7 +563,7 @@ export default function Dashboard() {
 
             <div className="weather-rank-header"><div><span>NATIONWIDE WEATHER RANKING</span><h2>사진 찍기 좋은 지역</h2></div><div className="rank-controls">{(['풍경','인물','일출','일몰','야경','별'] as const).map((type) => <button key={type} className={rankType === type ? 'active' : ''} onClick={() => setRankType(type)}>{type}</button>)}</div></div>
             <div className="forecast-tabs">{['오늘','내일','모레','4일','5일','6일','7일'].map((label, index) => <button key={label} className={forecastDay === index ? 'active' : ''} onClick={() => setForecastDay(index)}>{label}</button>)}</div>
-            {rankLoading ? <div className="ranking-state">실제 지역 날씨를 조회하는 중입니다</div> : <div className="nation-ranking">{nationRanking.map((item, index) => <button key={item.name} className="rank-card" onClick={() => { setLocation({ lat: item.lat, lon: item.lon, city: item.name }); setRegionQuery(item.name); setRegionMessage(`${item.name} 지역을 선택했습니다`); }}><span className="rank-number">{index + 1}</span><img src={item.image} alt=""/><div><small>{item.name}</small><strong>{item.temp}°C · 강수 {item.precip}%</strong><span>{item.reason}</span></div><b>{item.score}점</b></button>)}</div>}
+            {rankLoading ? <div className="ranking-state">실제 지역 날씨를 조회하는 중입니다</div> : <div className="nation-ranking">{nationRanking.map((item, index) => <button key={item.name} className="rank-card" onClick={() => { setLocation({ lat: item.lat, lon: item.lon, city: item.name }); setRegionQuery(item.name); setRegionMessage(`${item.name} 지역을 선택했습니다`); }}><span className="rank-number">{index + 1}</span>{item.image ? <img src={item.image} alt={`${item.name} 상징 풍경`}/> : <div className="rank-no-image">사진 조회 중</div>}<div><small>{item.name}</small><strong>{item.temp}°C · 강수 {item.precip}% · 구름 {item.cloud}%</strong><span>{item.reason}</span><b className="rank-detail">{item.bestTime} · {item.settings}</b></div><b>{item.score}점</b></button>)}</div>}
             {!rankLoading && nationRanking.length === 0 && <div className="ranking-state">조회에 성공한 지역이 없어 순위를 표시할 수 없습니다.</div>}
           </section>
         )}
@@ -590,7 +590,7 @@ export default function Dashboard() {
       {section === 'practice' && (
           <VirtualPractice
             places={places}
-            initialPlace={places[practicePos.scene] || places[0] || { name: '서울숲', lat: 37.5446, lon: 127.037, kind: '도심 풍경', distance: 1.8 }}
+            initialPlace={places[0] || { name: '서울숲', lat: 37.5446, lon: 127.037, kind: '도심 풍경', distance: 1.8 }}
             location={location}
             weather={weather}
             onCapture={(photo) => setPhotos((current) => [photo, ...current].slice(0, 20))}
