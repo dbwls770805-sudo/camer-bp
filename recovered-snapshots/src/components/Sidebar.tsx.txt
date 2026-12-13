@@ -208,23 +208,7 @@ function Sidebar({
           })}
         </div>
 
-        <button
-          className={
-            active === 'settings'
-              ? 'nav-item active settings-link'
-              : 'nav-item settings-link'
-          }
-          onClick={() => onMove('settings')}
-        >
-          <span
-            className="nav-icon"
-            aria-hidden="true"
-          >
-            ⚙
-          </span>
-
-          <span>설정</span>
-        </button>
+       
       </nav>
 
       <div className="profile-card">
