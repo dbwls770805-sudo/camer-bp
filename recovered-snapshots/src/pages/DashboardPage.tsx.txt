@@ -1,59 +1,532 @@
 
-import { useState } from 'react'
+
+import { useEffect, useRef, useState } from 'react'
 import type { MenuId } from '../App'
 
 type DashboardProps = {
   onMove: (menu: MenuId) => void
 }
 
-const slides = [
+type Genre =
+  | '풍경'
+  | '건축'
+  | '야경'
+  | '스냅'
+  | '자연'
+  | '일출'
+  | '바다'
+
+type Location = {
+  name: string
+  wiki: string
+  region: string
+  genre: Genre
+  tip: string
+}
+
+type Photo = Location & {
+  image: string
+  source: string
+  author: string
+  license: string
+}
+
+type WikiPage = {
+  title: string
+  pageimage?: string
+  thumbnail?: { source: string }
+  imageinfo?: Array<{
+    descriptionurl?: string
+    extmetadata?: Record<string, { value: string }>
+  }>
+}
+
+type WikiResponse = {
+  query?: {
+    normalized?: Array<{ from: string; to: string }>
+    redirects?: Array<{ from: string; to: string }>
+    pages?: WikiPage[]
+  }
+}
+
+const LAST_PHOTO_KEY = 'photoshoot-dashboard-last-photo'
+
+// 국내 촬영 명소 목록
+
+const locations: Location[] = [
   {
-    title: '황금빛 역광',
-    description: '따뜻한 햇살과 부드러운 역광을 활용해 보세요.',
-    image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1800&q=85',
+    name: '서울숲',
+    wiki: '서울숲',
+    region: '서울',
+    genre: '자연',
+    tip: '나무 사이로 들어오는 빛과 산책로를 활용하세요.',
   },
   {
-    title: '자연 풍경 촬영',
-    description: '넓은 화각과 자연의 색감을 사진에 담아 보세요.',
-    image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=85',
+    name: '경복궁',
+    wiki: '경복궁',
+    region: '서울',
+    genre: '건축',
+    tip: '궁궐의 대칭 구조와 처마의 곡선을 강조하세요.',
   },
   {
-    title: '도심 스냅',
-    description: '건축물과 거리의 다양한 구도를 찾아보세요.',
-    image: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1800&q=85',
+    name: '창덕궁',
+    wiki: '창덕궁',
+    region: '서울',
+    genre: '건축',
+    tip: '전통 건축과 정원의 자연스러운 조화를 담아보세요.',
   },
   {
-    title: '여행 사진',
-    description: '여행지에서 발견한 특별한 순간을 기록하세요.',
-    image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=85',
+    name: '덕수궁',
+    wiki: '덕수궁',
+    region: '서울',
+    genre: '건축',
+    tip: '전통 건축과 근대 건축의 대비를 활용하세요.',
   },
   {
-    title: '거리와 건축',
-    description: '빛과 그림자, 건축물의 선을 활용해 보세요.',
-    image: 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1800&q=85',
+    name: '남산서울타워',
+    wiki: 'N서울타워',
+    region: '서울',
+    genre: '야경',
+    tip: '도시의 불빛과 타워를 함께 배치해 보세요.',
   },
   {
-    title: '감성 풍경',
-    description: '주변의 색과 빛을 활용해 나만의 사진을 완성하세요.',
-    image: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=1800&q=85',
+    name: '광안리해수욕장',
+    wiki: '광안리해수욕장',
+    region: '부산',
+    genre: '야경',
+    tip: '광안대교와 바다에 반사되는 빛을 활용하세요.',
+  },
+  {
+    name: '해운대해수욕장',
+    wiki: '해운대해수욕장',
+    region: '부산',
+    genre: '바다',
+    tip: '해변의 곡선과 도시 건물을 함께 담아보세요.',
+  },
+  {
+    name: '감천문화마을',
+    wiki: '감천문화마을',
+    region: '부산',
+    genre: '스냅',
+    tip: '다양한 색상의 건물과 골목길을 활용하세요.',
+  },
+  {
+    name: '태종대',
+    wiki: '태종대',
+    region: '부산',
+    genre: '바다',
+    tip: '해안 절벽과 수평선을 함께 구성하세요.',
+  },
+  {
+    name: '해동용궁사',
+    wiki: '해동용궁사',
+    region: '부산',
+    genre: '건축',
+    tip: '사찰의 지붕과 바다가 함께 보이는 구도를 찾아보세요.',
+  },
+  {
+    name: '성산일출봉',
+    wiki: '성산 일출봉',
+    region: '제주',
+    genre: '일출',
+    tip: '일출 방향과 화산 지형의 실루엣을 활용하세요.',
+  },
+  {
+    name: '한라산',
+    wiki: '한라산',
+    region: '제주',
+    genre: '풍경',
+    tip: '가까운 풍경과 멀리 보이는 산을 함께 담으세요.',
+  },
+  {
+    name: '정방폭포',
+    wiki: '정방폭포',
+    region: '제주',
+    genre: '자연',
+    tip: '셔터스피드를 조절해 물의 질감을 표현하세요.',
+  },
+  {
+    name: '협재해수욕장',
+    wiki: '협재해수욕장',
+    region: '제주',
+    genre: '바다',
+    tip: '바다의 색상과 모래사장의 밝기를 활용하세요.',
+  },
+  {
+    name: '경포해변',
+    wiki: '경포해수욕장',
+    region: '강원',
+    genre: '일출',
+    tip: '수평선을 맞추고 아침 하늘의 색 변화를 담아보세요.',
+  },
+  {
+    name: '남이섬',
+    wiki: '남이섬',
+    region: '강원',
+    genre: '자연',
+    tip: '가로수길의 반복되는 선을 원근감 표현에 활용하세요.',
+  },
+  {
+    name: '설악산',
+    wiki: '설악산',
+    region: '강원',
+    genre: '풍경',
+    tip: '산 능선의 겹침과 원근감을 표현해 보세요.',
+  },
+  {
+    name: '오죽헌',
+    wiki: '오죽헌',
+    region: '강원',
+    genre: '건축',
+    tip: '전통 건축물과 주변 나무를 함께 구성하세요.',
+  },
+  {
+    name: '수원화성',
+    wiki: '수원 화성',
+    region: '경기',
+    genre: '건축',
+    tip: '성곽의 곡선과 반복되는 구조를 활용하세요.',
+  },
+  {
+    name: '전주한옥마을',
+    wiki: '전주한옥마을',
+    region: '전북',
+    genre: '스냅',
+    tip: '한옥 지붕과 골목의 깊이감을 표현해 보세요.',
+  },
+  {
+    name: '광한루',
+    wiki: '광한루',
+    region: '전북',
+    genre: '건축',
+    tip: '누각과 연못에 비치는 반영을 활용하세요.',
+  },
+  {
+    name: '불국사',
+    wiki: '불국사',
+    region: '경북',
+    genre: '건축',
+    tip: '석탑과 전통 건축의 균형을 고려하세요.',
+  },
+  {
+    name: '첨성대',
+    wiki: '첨성대',
+    region: '경북',
+    genre: '건축',
+    tip: '첨성대 주변에 여백을 두고 하늘과 함께 담으세요.',
+  },
+  {
+    name: '동궁과 월지',
+    wiki: '경주 동궁과 월지',
+    region: '경북',
+    genre: '야경',
+    tip: '조명이 켜진 건축물과 수면 반영을 활용하세요.',
+  },
+  {
+    name: '안동 하회마을',
+    wiki: '안동 하회마을',
+    region: '경북',
+    genre: '스냅',
+    tip: '초가집과 기와집의 질감 차이를 표현하세요.',
+  },
+  {
+    name: '호미곶',
+    wiki: '호미곶',
+    region: '경북',
+    genre: '일출',
+    tip: '조형물의 실루엣과 일출을 함께 구성하세요.',
+  },
+  {
+    name: '순천만',
+    wiki: '순천만',
+    region: '전남',
+    genre: '풍경',
+    tip: '갈대밭과 습지의 곡선을 활용하세요.',
+  },
+  {
+    name: '죽녹원',
+    wiki: '죽녹원',
+    region: '전남',
+    genre: '자연',
+    tip: '대나무의 수직선과 숲 사이로 들어오는 빛을 활용하세요.',
+  },
+  {
+    name: '세종호수공원',
+    wiki: '세종호수공원',
+    region: '세종',
+    genre: '풍경',
+    tip: '호수의 반영과 하늘을 함께 담아보세요.',
+  },
+  {
+    name: '한밭수목원',
+    wiki: '한밭수목원',
+    region: '대전',
+    genre: '자연',
+    tip: '계절별 꽃과 나무의 색상 대비를 활용하세요.',
   },
 ]
+
+// 촬영 유형별 학습 가이드
+
+const guides: Record<Genre, {
+  aperture: string
+  shutter: string
+  iso: string
+  lens: string
+  time: string
+  composition: string
+  method: string
+}> = {
+  풍경: {
+    aperture: 'F8 ~ F11',
+    shutter: '1/125초부터',
+    iso: '100 ~ 200',
+    lens: '16 ~ 35mm',
+    time: '일출 직후 또는 일몰 전',
+    composition: '삼분할 구도와 전경·중경·배경을 활용하세요.',
+    method: '조리개를 조여 넓은 범위에 초점을 맞추고 하늘의 밝은 부분이 과다 노출되지 않도록 조절하세요.',
+  },
+  건축: {
+    aperture: 'F5.6 ~ F11',
+    shutter: '1/125초부터',
+    iso: '100 ~ 400',
+    lens: '16 ~ 35mm',
+    time: '오전 또는 늦은 오후',
+    composition: '대칭 구도와 수직·수평선을 활용하세요.',
+    method: '카메라가 지나치게 위쪽으로 기울어지지 않도록 하고 건축물의 전체 형태와 세부 장식을 함께 연습하세요.',
+  },
+  야경: {
+    aperture: 'F5.6 ~ F8',
+    shutter: '1 ~ 10초',
+    iso: '100 ~ 400',
+    lens: '24 ~ 70mm',
+    time: '일몰 직후 블루아워',
+    composition: '조명과 반영, 도시의 선을 활용하세요.',
+    method: '삼각대를 사용할 수 있는 장소에서 카메라를 안정시키고 밝은 조명이 하얗게 날아가지 않도록 노출을 조절하세요.',
+  },
+  스냅: {
+    aperture: 'F2.8 ~ F5.6',
+    shutter: '1/250초 이상',
+    iso: '100 ~ 800',
+    lens: '35 ~ 50mm',
+    time: '오전 또는 오후',
+    composition: '골목길, 반복되는 형태와 색상을 활용하세요.',
+    method: '주제를 먼저 정하고 주변의 불필요한 요소를 줄이세요. 인물을 촬영할 때는 사생활과 촬영 동의를 존중하세요.',
+  },
+  자연: {
+    aperture: 'F4 ~ F8',
+    shutter: '1/250초부터',
+    iso: '100 ~ 400',
+    lens: '35 ~ 85mm',
+    time: '아침 또는 흐린 날',
+    composition: '나뭇잎이나 꽃을 전경에 배치해 깊이감을 만드세요.',
+    method: '피사체와 배경 사이의 거리를 확보하고 빛이 들어오는 방향에 따라 카메라의 위치를 조절하세요.',
+  },
+  일출: {
+    aperture: 'F8 ~ F11',
+    shutter: '1/60초부터',
+    iso: '100 ~ 200',
+    lens: '24 ~ 70mm',
+    time: '일출 전후',
+    composition: '실루엣과 수평선을 삼분할 구도로 배치하세요.',
+    method: '하늘의 색이 유지되도록 노출을 조절하세요. 광학 뷰파인더로 태양을 직접 바라보지 마세요.',
+  },
+  바다: {
+    aperture: 'F8 ~ F11',
+    shutter: '1/500초부터',
+    iso: '100 ~ 400',
+    lens: '16 ~ 35mm',
+    time: '맑은 오전 또는 일몰 무렵',
+    composition: '수평선을 맞추고 해안선의 방향을 활용하세요.',
+    method: '빠른 셔터로 파도의 움직임을 표현하세요. 안전한 산책로와 전망 구역에서 촬영하세요.',
+  },
+}
+
+// 사진 순서 무작위 변경
+
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items]
+
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const temp = result[i]
+    result[i] = result[j]
+    result[j] = temp
+  }
+
+  return result
+}
+
+function plainText(value = '') {
+  const doc = new DOMParser().parseFromString(
+    value,
+    'text/html'
+  )
+
+  return doc.body.textContent?.trim() || ''
+}
+
+// 위키백과 국내 명소 사진 불러오기
+
+async function loadKoreanPhotos(
+  signal: AbortSignal
+): Promise<Photo[]> {
+  const params = new URLSearchParams({
+    action: 'query',
+    titles: locations.map((item) => item.wiki).join('|'),
+    prop: 'pageimages',
+    piprop: 'thumbnail|name',
+    pithumbsize: '1600',
+    pilicense: 'free',
+    pilimit: '50',
+    redirects: '1',
+    format: 'json',
+    formatversion: '2',
+    origin: '*',
+  })
+
+  const response = await fetch(
+    `https://ko.wikipedia.org/w/api.php?${params}`,
+    { signal }
+  )
+
+  if (!response.ok) {
+    throw new Error('사진 목록을 불러오지 못했습니다.')
+  }
+
+  const data: WikiResponse = await response.json()
+
+  const aliases = new Map<string, string>()
+
+  for (const entry of [
+    ...(data.query?.normalized || []),
+    ...(data.query?.redirects || []),
+  ]) {
+    aliases.set(entry.from, entry.to)
+  }
+
+  const pages = new Map(
+    (data.query?.pages || []).map((page) => [
+      page.title,
+      page,
+    ])
+  )
+
+  function resolveTitle(title: string) {
+    const visited = new Set<string>()
+
+    while (aliases.has(title) && !visited.has(title)) {
+      visited.add(title)
+      title = aliases.get(title) || title
+    }
+
+    return title
+  }
+
+  const candidates = locations.flatMap((location) => {
+    const page = pages.get(
+      resolveTitle(location.wiki)
+    )
+
+    if (!page?.thumbnail?.source || !page.pageimage) {
+      return []
+    }
+
+    if (!/\.(jpe?g|png|webp)$/i.test(page.pageimage)) {
+      return []
+    }
+
+    return [{
+      location,
+      image: page.thumbnail.source,
+      filename: `File:${page.pageimage}`,
+    }]
+  })
+
+  if (!candidates.length) return []
+
+  // 이미지 저작자 및 라이선스 정보 조회
+
+  const commonsParams = new URLSearchParams({
+    action: 'query',
+    titles: [...new Set(
+      candidates.map((item) => item.filename)
+    )].join('|'),
+    prop: 'imageinfo',
+    iiprop: 'url|extmetadata',
+    iiextmetadatafilter:
+      'Artist|LicenseShortName|Attribution',
+    format: 'json',
+    formatversion: '2',
+    origin: '*',
+  })
+
+  const commonsResponse = await fetch(
+    `https://commons.wikimedia.org/w/api.php?${commonsParams}`,
+    { signal }
+  )
+
+  if (!commonsResponse.ok) {
+    throw new Error('사진 출처를 불러오지 못했습니다.')
+  }
+
+  const commonsData: WikiResponse =
+    await commonsResponse.json()
+
+  const normalizeFile = (title: string) =>
+    title.replace(/_/g, ' ').trim()
+
+  const imagePages = new Map(
+    (commonsData.query?.pages || []).map((page) => [
+      normalizeFile(page.title),
+      page,
+    ])
+  )
+
+  return candidates.flatMap((item) => {
+    const file = imagePages.get(
+      normalizeFile(item.filename)
+    )
+
+    const info = file?.imageinfo?.[0]
+    const metadata = info?.extmetadata
+
+    const license = plainText(
+      metadata?.LicenseShortName?.value
+    )
+
+    if (!info?.descriptionurl || !license) {
+      return []
+    }
+
+    return [{
+      ...item.location,
+      image: item.image,
+      source: info.descriptionurl,
+      author: plainText(
+        metadata?.Attribution?.value ||
+        metadata?.Artist?.value ||
+        '원본 사진 출처 참고'
+      ),
+      license,
+    }]
+  })
+}
+
+// 기존 대시보드 하단 데이터
 
 const spots = [
   {
     name: '서울숲',
     meta: '도심 풍경 · 서울 성동구',
-    image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=500&q=80',
   },
   {
     name: '동대문디자인플라자',
     meta: '건축 · 야경 · 서울 중구',
-    image: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=500&q=80',
   },
   {
     name: '경복궁',
     meta: '문화 · 인물 · 서울 종로구',
-    image: 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=500&q=80',
   },
 ]
 
@@ -79,20 +552,131 @@ const recent = [
 ]
 
 function DashboardPage({ onMove }: DashboardProps) {
+  const [photos, setPhotos] = useState<Photo[]>([])
   const [slideIndex, setSlideIndex] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
 
-  const currentSlide = slides[slideIndex]
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  const currentPhoto = photos[slideIndex]
+
+  const guide = currentPhoto
+    ? guides[currentPhoto.genre]
+    : undefined
+
+  // 대시보드에 다시 들어올 때마다 사진 재배치
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function initialize() {
+      setLoading(true)
+      setError('')
+
+      try {
+        const result = await loadKoreanPhotos(
+          controller.signal
+        )
+
+        if (controller.signal.aborted) return
+
+        if (!result.length) {
+          throw new Error(
+            '표시할 수 있는 국내 명소 사진이 없습니다.'
+          )
+        }
+
+        const mixed = shuffle(result)
+
+        let lastPhoto = ''
+
+        try {
+          lastPhoto =
+            localStorage.getItem(LAST_PHOTO_KEY) || ''
+        } catch {
+          // 저장 기능을 사용할 수 없는 경우 무시
+        }
+
+        // 직전에 본 사진과 첫 사진이 겹치지 않도록 처리
+
+        if (
+          mixed.length > 1 &&
+          mixed[0].name === lastPhoto
+        ) {
+          const first = mixed.shift()
+
+          if (first) mixed.push(first)
+        }
+
+        setPhotos(mixed)
+        setSlideIndex(0)
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : '사진 불러오기 실패'
+          )
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void initialize()
+
+    return () => controller.abort()
+  }, [retry])
+
+  useEffect(() => {
+    if (!currentPhoto) return
+
+    try {
+      localStorage.setItem(
+        LAST_PHOTO_KEY,
+        currentPhoto.name
+      )
+    } catch {
+      // 브라우저 저장 기능 오류 무시
+    }
+  }, [currentPhoto])
 
   function nextSlide() {
+    if (!photos.length) return
+
     setSlideIndex((index) =>
-      (index + 1) % slides.length
+      (index + 1) % photos.length
     )
   }
 
   function prevSlide() {
+    if (!photos.length) return
+
     setSlideIndex((index) =>
-      (index - 1 + slides.length) % slides.length
+      (index - 1 + photos.length) % photos.length
     )
+  }
+
+  function removeFailedPhoto(name: string) {
+    setPhotos((items) =>
+      items.filter((photo) => photo.name !== name)
+    )
+
+    setSlideIndex(0)
+  }
+
+  function openGuide() {
+    if (currentPhoto) {
+      dialogRef.current?.showModal()
+    }
+  }
+
+  function closeGuide() {
+    dialogRef.current?.close()
   }
 
   return (
@@ -100,59 +684,87 @@ function DashboardPage({ onMove }: DashboardProps) {
       <style>{`
         .dashboard-page .hero-photo {
           position: relative;
-          overflow: hidden;
           isolation: isolate;
-          background-color: #17140f;
+          overflow: hidden;
+          background: #17140f !important;
         }
 
-        .dashboard-hero-image {
+        .dashboard-page .dash-photo-button {
           position: absolute;
           inset: 0;
           width: 100%;
           height: 100%;
-          object-fit: cover;
-          z-index: 0;
-          animation: dashboardPhotoFade .45s ease;
+          padding: 0;
+          margin: 0;
+          border: 0;
+          border-radius: 0;
+          background: transparent;
+          cursor: pointer;
         }
 
-        @keyframes dashboardPhotoFade {
+        .dash-photo-image {
+          width: 100%;
+          height: 100%;
+          display: block;
+          object-fit: cover;
+          animation: dashPhotoFade .4s ease;
+        }
+
+        @keyframes dashPhotoFade {
           from { opacity: .35; }
           to { opacity: 1; }
         }
 
-        .dashboard-hero-overlay {
+        .dash-photo-overlay {
           position: absolute;
           inset: 0;
-          z-index: 1;
           pointer-events: none;
+          z-index: 1;
           background: linear-gradient(
-            90deg,
-            rgba(0,0,0,.55),
-            rgba(0,0,0,.08)
+            0deg,
+            rgba(0,0,0,.8),
+            rgba(0,0,0,.08) 80%
           );
         }
 
         .dashboard-page .hero-copy {
           z-index: 2;
-          bottom: 24px;
-          max-width: 70%;
+          bottom: 38px;
+          max-width: 75%;
+          pointer-events: none;
+        }
+
+        .dashboard-page .hero-copy h2 {
+          color: #fff7e6;
+        }
+
+        .dash-guide-label {
+          display: inline-block;
+          margin-top: 10px;
+          padding: 6px 11px;
+          color: #f0d39c;
+          border: 1px solid rgba(220,190,130,.7);
+          border-radius: 20px;
+          background: rgba(0,0,0,.4);
+          font-size: 11px;
         }
 
         .dashboard-page .hero-arrow {
-          z-index: 4;
+          position: absolute;
+          z-index: 5;
           top: 50%;
           transform: translateY(-50%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
           width: 34px;
           height: 34px;
           padding: 0;
-          border-radius: 50%;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          background: rgba(0,0,0,.45);
+          color: #fff;
           border: 1px solid rgba(255,255,255,.4);
-          background: rgba(0,0,0,.4);
-          color: white;
-          font-size: 24px;
+          border-radius: 50%;
+          font-size: 23px;
           cursor: pointer;
         }
 
@@ -160,114 +772,320 @@ function DashboardPage({ onMove }: DashboardProps) {
           background: rgba(0,0,0,.8);
         }
 
-        .dashboard-slide-dots {
+        .dashboard-page .hero-arrow:disabled {
+          opacity: .3;
+          cursor: default;
+        }
+
+        .dash-photo-credit {
           position: absolute;
-          bottom: 13px;
-          left: 50%;
-          transform: translateX(-50%);
-          display: flex;
-          align-items: center;
-          gap: 7px;
+          right: 12px;
+          bottom: 10px;
           z-index: 5;
+          font-size: 10px;
+          color: #e9ddc2;
+          text-decoration: none;
+          max-width: 85%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          background: rgba(0,0,0,.45);
+          padding: 4px 7px;
+          border-radius: 5px;
         }
 
-        .dashboard-page button.dashboard-slide-dot {
-          display: block;
-          width: 7px;
-          height: 7px;
-          min-width: 7px;
-          min-height: 7px;
+        .dash-photo-credit:hover {
+          text-decoration: underline;
+        }
+
+        .dash-photo-status {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 12px;
+          padding: 20px;
+          color: #d4ba88;
+          text-align: center;
+          font-size: 13px;
+        }
+
+        .dash-retry {
+          padding: 10px 16px;
+          border: 1px solid #80683f;
+          border-radius: 7px;
+          background: #302719;
+          color: #e8c98e;
+        }
+
+        /* 촬영 가이드 팝업 */
+
+        .dash-guide-dialog {
+          width: min(760px, 92vw);
+          max-height: 88dvh;
           padding: 0;
-          margin: 0;
-          border: none;
-          border-radius: 20px;
-          background: rgba(255,255,255,.5);
-          cursor: pointer;
-          transition: width .2s, background .2s;
+          overflow: auto;
+          background: #1c1912;
+          border: 1px solid #80683f;
+          border-radius: 14px;
+          color: #f4ecdb;
+          box-sizing: border-box;
+          box-shadow: 0 20px 80px rgba(0,0,0,.65);
         }
 
-        .dashboard-page button.dashboard-slide-dot.active {
-          width: 20px;
-          background: #d5ad6b;
+        .dash-guide-dialog::backdrop {
+          background: rgba(0,0,0,.8);
+          backdrop-filter: blur(4px);
         }
 
-        .dashboard-slide-number {
+        .dash-guide-top {
+          position: relative;
+        }
+
+        .dash-guide-photo {
+          width: 100%;
+          height: 260px;
+          display: block;
+          object-fit: cover;
+        }
+
+        .dash-guide-dialog .dash-close {
           position: absolute;
           top: 14px;
           right: 14px;
-          z-index: 3;
-          padding: 6px 10px;
-          border-radius: 20px;
-          background: rgba(0,0,0,.45);
-          color: white;
+          width: 36px;
+          height: 36px;
+          min-width: 36px;
+          padding: 0;
+          border: 1px solid rgba(255,255,255,.5);
+          border-radius: 50%;
+          background: rgba(0,0,0,.7);
+          color: #fff;
+          font-size: 22px;
+          cursor: pointer;
+        }
+
+        .dash-guide-content {
+          padding: 26px;
+        }
+
+        .dash-guide-eyebrow {
+          font-size: 10px;
+          letter-spacing: 2px;
+          color: #c9a86a;
+        }
+
+        .dash-guide-content h2 {
+          color: #f4ecdb;
+          margin: 12px 0;
+          font-size: 26px;
+        }
+
+        .dash-guide-content h3 {
+          color: #e8c98e;
+          font-size: 16px;
+          margin: 22px 0 12px;
+        }
+
+        .dash-guide-content p {
+          color: #c3b59d;
+          font-size: 13px;
+          line-height: 1.9;
+        }
+
+        .dash-guide-settings {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0,1fr));
+          gap: 10px;
+        }
+
+        .dash-guide-setting {
+          padding: 15px;
+          border: 1px solid #514633;
+          border-radius: 8px;
+          background: #292318;
+        }
+
+        .dash-guide-setting small {
+          display: block;
+          color: #a99a7d;
           font-size: 11px;
+          margin-bottom: 8px;
+        }
+
+        .dash-guide-setting strong {
+          color: #e9cd95;
+          font-size: 17px;
+        }
+
+        .dash-guide-tip {
+          border: 1px solid #514633;
+          border-radius: 8px;
+          background: #252117;
+          padding: 16px;
+          margin-top: 12px;
+        }
+
+        .dash-guide-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 24px;
+          flex-wrap: wrap;
+        }
+
+        .dash-guide-actions button {
+          flex: 1;
+          min-width: 130px;
+          padding: 13px;
+          border: 1px solid #80683f;
+          border-radius: 8px;
+          background: #c8a66b;
+          color: #17140f;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .dash-guide-actions button:last-child {
+          background: #292318;
+          color: #e8c98e;
+        }
+
+        .dash-guide-source {
+          display: block;
+          margin-top: 15px;
+          font-size: 11px;
+          color: #b7a27d;
+          overflow-wrap: anywhere;
+        }
+
+        .dash-spot-icon {
+          width: 55px;
+          height: 55px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          background: #30291b;
+          border: 1px solid #655334;
+          border-radius: 8px;
+          color: #d5ad6b;
+          font-size: 22px;
+        }
+
+        @media (max-width: 550px) {
+          .dash-guide-photo {
+            height: 180px;
+          }
+
+          .dash-guide-content {
+            padding: 16px;
+          }
+
+          .dash-guide-setting strong {
+            font-size: 14px;
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .dashboard-hero-image {
+          .dash-photo-image {
             animation: none;
           }
         }
       `}</style>
 
       <div className="hero-row">
-
         <article className="hero-photo">
-          <img
-            key={currentSlide.image}
-            className="dashboard-hero-image"
-            src={currentSlide.image}
-            alt={currentSlide.title}
-          />
 
-          <div className="dashboard-hero-overlay" />
-
-          <div className="dashboard-slide-number">
-            {slideIndex + 1} / {slides.length}
-          </div>
-
-          <div className="hero-copy">
-            <span>오늘의 촬영 연습</span>
-
-            <h2>{currentSlide.title}</h2>
-
-            <p>{currentSlide.description}</p>
-          </div>
-
-          <button
-            type="button"
-            className="hero-arrow left"
-            onClick={prevSlide}
-            aria-label="이전 사진"
-          >
-            ‹
-          </button>
-
-          <button
-            type="button"
-            className="hero-arrow right"
-            onClick={nextSlide}
-            aria-label="다음 사진"
-          >
-            ›
-          </button>
-
-          <div className="dashboard-slide-dots">
-            {slides.map((slide, index) => (
+          {currentPhoto && !loading ? (
+            <>
               <button
-                key={slide.title}
                 type="button"
-                className={
-                  index === slideIndex
-                    ? 'dashboard-slide-dot active'
-                    : 'dashboard-slide-dot'
-                }
-                aria-label={`${index + 1}번째 사진`}
-                aria-current={index === slideIndex}
-                onClick={() => setSlideIndex(index)}
-              />
-            ))}
-          </div>
+                className="dash-photo-button"
+                aria-label={`${currentPhoto.name} 촬영 방법 보기`}
+                onClick={openGuide}
+              >
+                <img
+                  key={currentPhoto.image}
+                  className="dash-photo-image"
+                  src={currentPhoto.image}
+                  alt={currentPhoto.name}
+                  onError={() =>
+                    removeFailedPhoto(currentPhoto.name)
+                  }
+                />
+              </button>
+
+              <div className="dash-photo-overlay" />
+
+              <div className="hero-copy">
+                <span>
+                  오늘의 촬영 연습 · {currentPhoto.region}
+                </span>
+
+                <h2>{currentPhoto.name}</h2>
+
+                <p>{currentPhoto.tip}</p>
+
+                <span className="dash-guide-label">
+                  사진을 클릭하여 촬영 방법 배우기
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="hero-arrow left"
+                onClick={prevSlide}
+                disabled={photos.length < 2}
+                aria-label="이전 사진"
+              >
+                ‹
+              </button>
+
+              <button
+                type="button"
+                className="hero-arrow right"
+                onClick={nextSlide}
+                disabled={photos.length < 2}
+                aria-label="다음 사진"
+              >
+                ›
+              </button>
+
+              <a
+                className="dash-photo-credit"
+                href={currentPhoto.source}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {currentPhoto.author}
+                {' · '}
+                {currentPhoto.license}
+              </a>
+            </>
+          ) : (
+            <div className="dash-photo-status">
+              {loading ? (
+                <p>국내 촬영 명소 사진을 불러오는 중...</p>
+              ) : (
+                <>
+                  <p>
+                    {error || '사진을 표시하지 못했습니다.'}
+                  </p>
+
+                  <button
+                    type="button"
+                    className="dash-retry"
+                    onClick={() =>
+                      setRetry((value) => value + 1)
+                    }
+                  >
+                    다시 불러오기
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </article>
 
         <article className="weather-card">
@@ -295,6 +1113,129 @@ function DashboardPage({ onMove }: DashboardProps) {
         </article>
       </div>
 
+      {/* 사진 클릭 시 표시되는 촬영 가이드 */}
+
+      <dialog
+        ref={dialogRef}
+        className="dash-guide-dialog"
+        aria-label="촬영 방법 가이드"
+      >
+        {currentPhoto && guide && (
+          <>
+            <div className="dash-guide-top">
+              <img
+                className="dash-guide-photo"
+                src={currentPhoto.image}
+                alt={currentPhoto.name}
+              />
+
+              <button
+                type="button"
+                className="dash-close"
+                onClick={closeGuide}
+                aria-label="촬영 가이드 닫기"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="dash-guide-content">
+              <span className="dash-guide-eyebrow">
+                PHOTOGRAPHY GUIDE
+              </span>
+
+              <h2>{currentPhoto.name} 촬영 가이드</h2>
+
+              <p>
+                {currentPhoto.region}
+                {' · '}
+                {currentPhoto.genre} 촬영
+              </p>
+
+              <h3>추천 카메라 설정</h3>
+
+              <div className="dash-guide-settings">
+                <div className="dash-guide-setting">
+                  <small>조리개</small>
+                  <strong>{guide.aperture}</strong>
+                </div>
+
+                <div className="dash-guide-setting">
+                  <small>셔터스피드</small>
+                  <strong>{guide.shutter}</strong>
+                </div>
+
+                <div className="dash-guide-setting">
+                  <small>ISO 감도</small>
+                  <strong>{guide.iso}</strong>
+                </div>
+
+                <div className="dash-guide-setting">
+                  <small>추천 초점거리 · 풀프레임 환산</small>
+                  <strong>{guide.lens}</strong>
+                </div>
+              </div>
+
+              <h3>추천 촬영 시간</h3>
+              <p>{guide.time}</p>
+
+              <h3>구도 잡는 방법</h3>
+              <p>{guide.composition}</p>
+
+              <h3>촬영하는 방법</h3>
+              <p>{guide.method}</p>
+
+              <div className="dash-guide-tip">
+                <h3 style={{ marginTop: 0 }}>
+                  장소별 촬영 팁
+                </h3>
+
+                <p>{currentPhoto.tip}</p>
+              </div>
+
+              <p style={{ marginTop: 14 }}>
+                위 설정은 촬영 연습을 위한 권장 시작값입니다.
+                실제 사진의 EXIF 정보가 아니며,
+                현장 밝기와 카메라 기종에 따라 조절하세요.
+              </p>
+
+              <a
+                className="dash-guide-source"
+                href={currentPhoto.source}
+                target="_blank"
+                rel="noreferrer"
+              >
+                사진 출처: {currentPhoto.author}
+                {' · '}
+                {currentPhoto.license}
+                {' · Wikimedia Commons'}
+              </a>
+
+              <div className="dash-guide-actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeGuide()
+                    onMove('practice')
+                  }}
+                >
+                  가상 촬영 연습하기
+                </button>
+
+                <button
+                  type="button"
+                  onClick={closeGuide}
+                >
+                  닫기
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </dialog>
+
+      {/* 기존 대시보드 하단 */}
+
       <div className="dashboard-grid">
         <article className="dashboard-panel">
           <div className="panel-heading">
@@ -306,22 +1247,32 @@ function DashboardPage({ onMove }: DashboardProps) {
           </div>
 
           <div className="compact-list">
-            {spots.map((spot) => (
-              <button
-                className="spot-row"
-                key={spot.name}
-                onClick={() => onMove('spots')}
-              >
-                <img src={spot.image} alt="" />
+            {spots.map((spot) => {
+              const photo = photos.find(
+                (item) => item.name === spot.name
+              )
 
-                <span>
-                  <strong>{spot.name}</strong>
-                  <small>⌖ {spot.meta}</small>
-                </span>
+              return (
+                <button
+                  className="spot-row"
+                  key={spot.name}
+                  onClick={() => onMove('spots')}
+                >
+                  {photo ? (
+                    <img src={photo.image} alt="" />
+                  ) : (
+                    <span className="dash-spot-icon">⌖</span>
+                  )}
 
-                <b>♡</b>
-              </button>
-            ))}
+                  <span>
+                    <strong>{spot.name}</strong>
+                    <small>⌖ {spot.meta}</small>
+                  </span>
+
+                  <b>♡</b>
+                </button>
+              )
+            })}
           </div>
         </article>
 
