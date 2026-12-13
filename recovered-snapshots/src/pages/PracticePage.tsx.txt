@@ -1,5 +1,8 @@
-import PlaceholderPage from '../components/PlaceholderPage'
-import type { MenuId } from '../App'
+import VirtualPractice from '../components/VirtualPractice'
+import type { PracticeRecord } from '../types'
 
-function PracticePage({ onMove }: { onMove: (menu: MenuId) => void }) { return <PlaceholderPage menu="practice" onMove={onMove} /> }
+function PracticePage({ onCapture }: { onCapture: (record: PracticeRecord) => void }) {
+  return <VirtualPractice onCapture={onCapture} />
+}
+
 export default PracticePage
