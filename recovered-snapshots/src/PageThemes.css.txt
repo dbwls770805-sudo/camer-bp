@@ -1,0 +1,295 @@
+/* =========================================
+   PHOTO SHOOT - PAGE THEMES
+   페이지별 디자인 전용 CSS
+========================================= */
+
+/* 대시보드 */
+.main-stage[data-page="dashboard"] {
+  --pt-bg: #12100c;
+  --pt-glow: #594321;
+  --pt-accent: #d6b574;
+  --pt-image: url("https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 촬영 시작 */
+.main-stage[data-page="shoot"] {
+  --pt-bg: #101416;
+  --pt-glow: #34454e;
+  --pt-accent: #b8cbd5;
+  --pt-image: url("https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 가상 촬영 연습 */
+.main-stage[data-page="practice"] {
+  --pt-bg: #101215;
+  --pt-glow: #293745;
+  --pt-accent: #b5c8db;
+  --pt-image: url("https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 근처 촬영 명소 */
+.main-stage[data-page="spots"] {
+  --pt-bg: #101710;
+  --pt-glow: #345437;
+  --pt-accent: #c3d6a2;
+  --pt-image: url("https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 날씨 촬영 추천 */
+.main-stage[data-page="weather"] {
+  --pt-bg: #0d1621;
+  --pt-glow: #254b70;
+  --pt-accent: #a8d4f4;
+  --pt-image: url("https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 최근 촬영 기록 */
+.main-stage[data-page="recent"] {
+  --pt-bg: #19130f;
+  --pt-glow: #62412b;
+  --pt-accent: #dec1a0;
+  --pt-image: url("https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 디지털 카메라 */
+.main-stage[data-page="camera"] {
+  --pt-bg: #101214;
+  --pt-glow: #39434c;
+  --pt-accent: #cbd3da;
+  --pt-image: url("https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 렌즈 탐색 */
+.main-stage[data-page="lens"] {
+  --pt-bg: #15101c;
+  --pt-glow: #49345f;
+  --pt-accent: #d2b9ed;
+  --pt-image: url("https://images.unsplash.com/photo-1617005082133-548c4dd27f35?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 필름카메라 */
+.main-stage[data-page="film-camera"] {
+  --pt-bg: #1a140d;
+  --pt-glow: #694a29;
+  --pt-accent: #e5c497;
+  --pt-image: url("https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 필름 소개 */
+.main-stage[data-page="film"] {
+  --pt-bg: #1b1112;
+  --pt-glow: #67312b;
+  --pt-accent: #edb887;
+  --pt-image: url("https://images.unsplash.com/photo-1510127034890-ba27508e9f1c?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 맞춤 장비 추천 */
+.main-stage[data-page="compare"] {
+  --pt-bg: #15180f;
+  --pt-glow: #515631;
+  --pt-accent: #d6d5a2;
+  --pt-image: url("https://images.unsplash.com/photo-1512790182412-b19e6d62bc39?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 카메라 용어 사전 */
+.main-stage[data-page="learning"] {
+  --pt-bg: #111724;
+  --pt-glow: #344765;
+  --pt-accent: #c4d6ed;
+  --pt-image: url("https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 사진 구도 및 촬영 가이드 */
+.main-stage[data-page="gear"] {
+  --pt-bg: #131a15;
+  --pt-glow: #405b42;
+  --pt-accent: #d4dfb4;
+  --pt-image: url("https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1600&q=85");
+}
+
+/* 설정 */
+.main-stage[data-page="settings"] {
+  --pt-bg: #151515;
+  --pt-glow: #404040;
+  --pt-accent: #d5d5d5;
+  --pt-image: url("https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=1600&q=85");
+}
+
+
+/* =========================================
+   페이지 전체 배경
+========================================= */
+
+.main-stage[data-page] {
+  background-color: var(--pt-bg, #12100c);
+
+  background-image:
+    radial-gradient(
+      ellipse at 100% 0%,
+      var(--pt-glow, #594321),
+      transparent 48%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.32) 100%
+    );
+
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+
+/* =========================================
+   페이지별 상단 배너
+========================================= */
+
+.main-stage[data-page] :is(
+  .page-intro,
+  .ps-spots-hero,
+  .pw-hero,
+  .fc-hero,
+  .fi-hero,
+  .pc-hero,
+  .pl-hero,
+  .camera-hero,
+  .lens-hero,
+  .film-hero,
+  .compare-hero,
+  .learning-hero,
+  .gear-hero,
+  .settings-hero,
+  .recommend-hero,
+  .guide-hero,
+  .dictionary-hero,
+  .recent-hero
+) {
+  background-color: var(--pt-bg) !important;
+
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(10, 10, 10, 0.96) 0%,
+      rgba(10, 10, 10, 0.85) 30%,
+      rgba(10, 10, 10, 0.48) 65%,
+      rgba(10, 10, 10, 0.15) 100%
+    ),
+    var(--pt-image) !important;
+
+  background-position: center, center right !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+
+  border-color: color-mix(
+    in srgb,
+    var(--pt-accent) 30%,
+    transparent
+  ) !important;
+
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.16);
+
+  border-radius: 12px;
+}
+
+
+/* 배너 제목 */
+
+.main-stage[data-page] :is(
+  .page-intro,
+  .ps-spots-hero,
+  .pw-hero,
+  .fc-hero,
+  .fi-hero,
+  .pc-hero,
+  .pl-hero,
+  .camera-hero,
+  .lens-hero,
+  .compare-hero,
+  .learning-hero,
+  .gear-hero,
+  .settings-hero,
+  .recommend-hero,
+  .guide-hero,
+  .dictionary-hero,
+  .recent-hero
+) h2 {
+  color: #fff8ed !important;
+
+  text-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+
+/* 배너 설명 */
+
+.main-stage[data-page] :is(
+  .page-intro,
+  .ps-spots-hero,
+  .pw-hero,
+  .fc-hero,
+  .fi-hero,
+  .pc-hero,
+  .pl-hero,
+  .camera-hero,
+  .lens-hero,
+  .compare-hero,
+  .learning-hero,
+  .gear-hero,
+  .settings-hero,
+  .recommend-hero,
+  .guide-hero,
+  .dictionary-hero,
+  .recent-hero
+) p {
+  color: #e3ddd2 !important;
+
+  text-shadow:
+    0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+
+/* 상단 헤더 영문 제목 */
+
+.main-stage[data-page] .header-title p {
+  color: var(--pt-accent) !important;
+}
+
+
+/* =========================================
+   모바일 대응
+========================================= */
+
+@media (max-width: 768px) {
+
+  .main-stage[data-page] :is(
+    .page-intro,
+    .ps-spots-hero,
+    .pw-hero,
+    .fc-hero,
+    .fi-hero,
+    .pc-hero,
+    .pl-hero,
+    .camera-hero,
+    .lens-hero,
+    .compare-hero,
+    .learning-hero,
+    .gear-hero,
+    .settings-hero,
+    .recommend-hero,
+    .guide-hero,
+    .dictionary-hero,
+    .recent-hero
+  ) {
+    background-image:
+      linear-gradient(
+        90deg,
+        rgba(10, 10, 10, 0.92),
+        rgba(10, 10, 10, 0.52)
+      ),
+      var(--pt-image) !important;
+
+    background-position: center !important;
+    background-size: cover !important;
+  }
+}
