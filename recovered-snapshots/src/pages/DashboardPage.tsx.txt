@@ -52,8 +52,15 @@ type WikiResponse = {
 const LAST_PHOTO_KEY = 'photoshoot-dashboard-last-photo'
 
 // 국내 촬영 명소 목록
-
 const locations: Location[] = [
+  {
+    name: '동대문디자인플라자',
+    wiki: '동대문 디자인 플라자',
+    region: '서울',
+    genre: '건축',
+    tip: '건축물의 곡선과 야간 조명을 활용해 촬영하세요.',
+  },
+
   {
     name: '서울숲',
     wiki: '서울숲',
