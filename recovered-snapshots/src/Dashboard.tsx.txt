@@ -1,0 +1,370 @@
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import ExifReader from 'exifreader';
+
+type Section = 'dashboard' | 'spots' | 'weather' | 'practice' | 'journal' | 'film' | 'camera' | 'lens' | 'settings';
+type Place = { name: string; lat: number; lon: number; kind: string; distance: number };
+type Photo = { id: string; src: string; title: string; date: string; settings: string; origin: 'mine' | 'community' };
+
+type Weather = {
+  temp: number;
+  cloud: number;
+  wind: number;
+  humidity: number;
+  code: number;
+  city: string;
+};
+
+const weatherCodeLabel = (code: number) => {
+  if (code === 0) return '맑음';
+  if (code <= 3) return '구름 조금';
+  if (code <= 48) return '안개';
+  if (code <= 67) return '비';
+  if (code <= 77) return '눈';
+  if (code <= 99) return '천둥번개';
+  return '흐림';
+};
+
+const communityPhotos: Photo[] = [
+  { id: 'c1', src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=82', title: '호수의 새벽', date: '2026.12.07', settings: 'Sony α7 IV · F/2.8 · 1/500 · ISO 100', origin: 'community' },
+  { id: 'c2', src: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=82', title: '언덕 위 오후', date: '2026.12.05', settings: 'Fujifilm X-T5 · F/5.6 · 1/250 · ISO 200', origin: 'community' },
+  { id: 'c3', src: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=82', title: '노을길', date: '2026.12.03', settings: 'Canon R6 II · F/4 · 1/125 · ISO 400', origin: 'community' },
+];
+
+const samplePlaces: Place[] = [
+  { name: '서울숲', lat: 37.5446, lon: 127.037, kind: '도심 풍경', distance: 1.8 },
+  { name: '동대문디자인플라자', lat: 37.5672, lon: 127.0096, kind: '건축 · 야경', distance: 3.2 },
+  { name: '경복궁', lat: 37.5796, lon: 126.977, kind: '문화 · 인물', distance: 6.4 },
+];
+
+const catalog = {
+  film: [
+    { name: 'Canon AE-1', meta: '35mm · 셔터 우선 자동노출', score: 91, image: 'https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Nikon FM2', meta: '35mm · 기계식 셔터', score: 96, image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Pentax K1000', meta: '35mm · 수동 노출', score: 94, image: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Minolta X-700', meta: '35mm · 프로그램 자동노출', score: 89, image: 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Olympus OM-1', meta: '35mm · 컴팩트 기계식', score: 95, image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Leica M6', meta: '35mm · 레인지파인더', score: 99, image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=82' },
+  ],
+  camera: [
+    { name: 'Sony α7 IV', meta: '풀프레임 · 33MP · 미러리스', score: 98, image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Canon EOS R6 Mark II', meta: '풀프레임 · 24MP · 미러리스', score: 96, image: 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Nikon Z6 III', meta: '풀프레임 · 24.5MP · 미러리스', score: 97, image: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Fujifilm X-T5', meta: 'APS-C · 40MP · 미러리스', score: 95, image: 'https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Panasonic Lumix S5 II', meta: '풀프레임 · 24MP · 미러리스', score: 94, image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Nikon Z fc', meta: 'APS-C · 20MP · 미러리스', score: 90, image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Sony α6700', meta: 'APS-C · 26MP · 미러리스', score: 93, image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Canon EOS R10', meta: 'APS-C · 24MP · 미러리스', score: 88, image: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=700&q=82' },
+  ],
+  lens: [
+    { name: 'Sony FE 24–70mm F2.8 GM II', meta: '표준 줌 · 풀프레임', score: 98, image: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Canon RF 50mm F1.2 L', meta: '단렌즈 · 인물 · 야경', score: 97, image: 'https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Nikon Z 70–200mm F2.8', meta: '망원 줌 · 스포츠 · 야생', score: 96, image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Fujinon XF 16–55mm F2.8', meta: '표준 줌 · 풍경', score: 95, image: 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Sigma 35mm F1.4 DG DN', meta: '광각 단렌즈 · 인물', score: 94, image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=82' },
+    { name: 'Tamron 28–75mm F2.8', meta: '컴팩트 표준 줌', score: 92, image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=82' },
+  ],
+};
+
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const r = 6371;
+  const p = Math.PI / 180;
+  const a = 0.5 - Math.cos((lat2 - lat1) * p) / 2 + Math.cos(lat1 * p) * Math.cos(lat2 * p) * (1 - Math.cos((lon2 - lon1) * p)) / 2;
+  return r * 2 * Math.asin(Math.sqrt(a));
+}
+
+function parseBasicExif(buffer: ArrayBuffer) {
+  const view = new DataView(buffer);
+  if (view.byteLength < 12 || view.getUint16(0) !== 0xffd8) return null;
+  let offset = 2;
+  const tags: Record<number, number> = {};
+  try {
+    while (offset < view.byteLength - 4) {
+      const marker = view.getUint16(offset); offset += 2;
+      if (marker === 0xffe1) {
+        const length = view.getUint16(offset); offset += 2;
+        const header = String.fromCharCode(...new Uint8Array(buffer, offset, 6));
+        if (header === 'Exif\0\0') {
+          const tif = offset + 6;
+          const little = String.fromCharCode(view.getUint8(tif), view.getUint8(tif + 1)) === 'II';
+          const first = tif + (little ? view.getUint32(tif + 4, true) : view.getUint32(tif + 4, false));
+          const count = little ? view.getUint16(first, true) : view.getUint16(first, false);
+          for (let i = 0; i < count; i++) {
+            const entry = first + 2 + i * 12;
+            const tag = little ? view.getUint16(entry, true) : view.getUint16(entry, false);
+            tags[tag] = entry;
+          }
+        }
+        offset += length - 2;
+      } else if (marker === 0xffda) break;
+      else { const length = view.getUint16(offset); offset += length; }
+    }
+  } catch { return null; }
+  const iso = tags[0x8827] ? view.getUint16(tags[0x8827] + 8, true) : null;
+  return iso ? { iso } : null;
+}
+
+export default function Dashboard() {
+  const [section, setSection] = useState<Section>('dashboard');
+  const [location, setLocation] = useState({ lat: 37.5665, lon: 126.978, city: '서울특별시' });
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [places, setPlaces] = useState<Place[]>(samplePlaces);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [shotFlash, setShotFlash] = useState(false);
+  const [photos, setPhotos] = useState<Photo[]>(() => {
+    try { return JSON.parse(localStorage.getItem('photoshoot-photos') || '[]'); } catch { return []; }
+  });
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogResults, setCatalogResults] = useState<typeof catalog.camera>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const [practicePos, setPracticePos] = useState({ lat: 37.5446, lon: 127.037, heading: 0, zoom: 1, scene: 0 });
+
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, city: '현재 위치' }),
+      () => setLocation({ lat: 37.5665, lon: 126.978, city: '서울특별시' }),
+      { enableHighAccuracy: true, timeout: 7000 }
+    );
+  }, []);
+
+  useEffect(() => {
+    const loadWeather = async () => {
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lon}&current=temperature_2m,relative_humidity_2m,cloud_cover,wind_speed_10m,weather_code&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        setWeather({ temp: Math.round(data.current.temperature_2m), cloud: data.current.cloud_cover, wind: data.current.wind_speed_10m, humidity: data.current.relative_humidity_2m, code: data.current.weather_code, city: location.city });
+      } catch { setWeather({ temp: 22, cloud: 18, wind: 2.9, humidity: 48, code: 1, city: location.city }); }
+    };
+    loadWeather();
+  }, [location]);
+
+  useEffect(() => {
+    const loadPlaces = async () => {
+      const radius = 8000;
+      const query = `[out:json];(node["tourism"="attraction"](around:${radius},${location.lat},${location.lon});node["tourism"="viewpoint"](around:${radius},${location.lat},${location.lon}););out 20;`;
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query });
+        const data = await res.json();
+        const mapped = (data.elements || []).map((item: { tags?: Record<string, string>; lat: number; lon: number }) => ({
+          name: item.tags?.['name:ko'] || item.tags?.name || '촬영 명소',
+          lat: item.lat,
+          lon: item.lon,
+          kind: item.tags?.tourism === 'viewpoint' ? '전망 · 풍경' : '관광 · 풍경',
+          distance: distanceKm(location.lat, location.lon, item.lat, item.lon),
+        })).sort((a: Place, b: Place) => a.distance - b.distance).slice(0, 12);
+        if (mapped.length) setPlaces(mapped);
+      } catch { setPlaces(samplePlaces); }
+    };
+    loadPlaces();
+  }, [location]);
+
+  useEffect(() => () => stream?.getTracks().forEach((track) => track.stop()), [stream]);
+
+  const openCamera = async () => {
+    setCameraOpen(true);
+    try {
+      const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      setStream(nextStream);
+      if (videoRef.current) videoRef.current.srcObject = nextStream;
+    } catch { setStream(null); }
+  };
+
+  const closeCamera = () => {
+    stream?.getTracks().forEach((track) => track.stop());
+    setStream(null);
+    setCameraOpen(false);
+  };
+
+  const takePhoto = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    setShotFlash(true); window.setTimeout(() => setShotFlash(false), 180);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const src = URL.createObjectURL(blob);
+      const next: Photo = { id: crypto.randomUUID(), src, title: '새로운 촬영', date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: `실시간 촬영 · F/2.8 · 1/500 · ISO ${weather?.cloud && weather.cloud > 60 ? 400 : 100}`, origin: 'mine' };
+      setPhotos((current) => {
+        const updated = [next, ...current].slice(0, 20);
+        return updated;
+      });
+    }, 'image/jpeg', 0.92);
+  };
+
+  const uploadPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const src = URL.createObjectURL(file);
+    let exifText = '촬영 설정값 직접 입력 필요';
+    try {
+      const exif = parseBasicExif(await file.arrayBuffer());
+      if (exif?.iso) exifText = `업로드 사진 · ISO ${exif.iso}`;
+    } catch {}
+    const next: Photo = { id: crypto.randomUUID(), src, title: file.name.replace(/\.[^.]+$/, ''), date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: exifText, origin: 'mine' };
+    setPhotos((current) => [next, ...current].slice(0, 20));
+  };
+
+  useEffect(() => {
+    const persistable = photos.filter((photo) => photo.origin === 'community' ? false : photo.src.startsWith('data:') || photo.src.startsWith('blob:'));
+    if (persistable.length) {
+      try { localStorage.setItem('photoshoot-photos', JSON.stringify(persistable.slice(0, 8))); } catch {}
+    }
+  }, [photos]);
+
+  const searchCatalog = async (kind: 'camera' | 'lens' | 'film') => {
+    setLoadingCatalog(true);
+    const queryText = catalogQuery.trim() || ({ camera: 'digital camera', lens: 'camera lens', film: 'film camera' }[kind]);
+    try {
+      const api = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(queryText)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*`;
+      const res = await fetch(api);
+      const data = await res.json();
+      const items = Object.values(data.query?.pages || {}).map((page: any, index: number) => ({
+        name: String(page.title).replace(/^(File:|Category:)/, '').replace(/\.[^.]+$/, '').replaceAll('_', ' ').slice(0, 42),
+        meta: kind === 'lens' ? '렌즈 · 호환성 정보 확인 가능' : kind === 'film' ? '필름카메라 · 수동·자동 중 선택' : '카메라 · 상세 사양 확인',
+        score: 92 - index,
+        image: page.imageinfo?.[0]?.thumburl || page.imageinfo?.[0]?.url,
+      })).filter((item: { image?: string }) => item.image);
+      setCatalogResults(items as typeof catalog.camera);
+    } catch { setCatalogResults(catalog[kind]); }
+    setLoadingCatalog(false);
+  };
+
+  const suitable = weather ? weather.cloud <= 45 && weather.wind < 8 && weather.temp >= 10 && weather.temp <= 28 : false;
+  const nav: [Section, string, string][] = [
+    ['dashboard', '◉', '대시보드'], ['spots', '⌖', '명소 탐색'], ['practice', '◎', '가상 연습'], ['weather', '☀', '날씨 촬영'], ['journal', '▧', '최근 촬영'],
+  ];
+  const catalogNav: [Section, string, string][] = [['film', '▣', '필름카메라'], ['camera', '▣', '카메라 찾기'], ['lens', '◯', '렌즈 탐색']];
+
+  const catalogKey = section === 'film' ? 'film' : section === 'lens' ? 'lens' : 'camera';
+  const activeCatalog = catalogResults.length ? catalogResults : catalog[catalogKey];
+
+  return (
+    <div className="dashboard-shell">
+      <aside className="dashboard-sidebar">
+        <button className="dashboard-brand" onClick={() => setSection('dashboard')}><span className="camera-logo">▣</span><span><strong>Photo Shoot</strong><small>사진으로 기록하는 순간</small></span></button>
+        <nav>
+          {nav.map(([id, icon, label]) => <button key={id} className={section === id ? 'side-link active' : 'side-link'} onClick={() => setSection(id)}><span>{icon}</span>{label}</button>)}
+          <div className="nav-divider"></div>
+          {catalogNav.map(([id, icon, label]) => <button key={id} className={section === id ? 'side-link active' : 'side-link'} onClick={() => { setSection(id); setCatalogResults([]); setCatalogQuery(''); }}><span>{icon}</span>{label}</button>)}
+          <button className="side-link" onClick={() => setSection('settings')}><span>⚙</span>설정</button>
+        </nav>
+        <div className="profile-mini"><div>김</div><span><strong>김사진</strong><small>FREE PLAN</small></span></div>
+      </aside>
+
+      <main className="dashboard-main">
+        <header className="dashboard-header">
+          <div><p>오늘도 좋은 사진을 위한 한 걸음, 지금 시작하세요.</p><h1>{section === 'dashboard' ? 'Photo Shoot에 오신 것을 환영합니다!' : section === 'spots' ? '근처 촬영 명소' : section === 'practice' ? '가상 촬영 연습' : section === 'weather' ? '날씨 기반 촬영 추천' : section === 'journal' ? '최근 촬영 기록' : section === 'settings' ? '설정' : `${catalogNav.find((item) => item[0] === section)?.[2]} 소개`}</h1></div>
+          <div className="header-tools"><label className="global-search">⌕<input placeholder="촬영 명소, 카메라 검색" /></label><button aria-label="알림">♧</button><button className="avatar">김</button></div>
+        </header>
+
+        {section === 'dashboard' && (
+          <>
+            <section className="hero-photo">
+              <div className="hero-image"><div className="hero-copy"><span>오늘의 촬영 연습</span><h2>{location.city === '현재 위치' ? '내 주변 촬영' : '서울숲'}</h2><p>가을 햇살과 부드러운 역광이<br/>지금 이 순간을 완성합니다.</p></div><button className="hero-arrow left" onClick={() => setSection('spots')}>‹</button><button className="hero-arrow right" onClick={() => setSection('spots')}>›</button></div>
+              <div className="hero-weather">
+                <p>실시간 날씨 <small>(Open-Meteo API)</small></p>
+                {weather ? <><h2>{weather.city}</h2><div className="weather-temp"><span>☀</span><strong>{suitable ? '촬영 적합' : '날씨 확인'} · {weather.temp}°C</strong></div><div className="weather-metrics"><span>구름 {weather.cloud}%</span><span>습도 {weather.humidity}%</span><span>풍속 {weather.wind}m/s</span></div></> : <p>날씨 정보를 불러오는 중...</p>}
+                <button className="start-shoot" onClick={openCamera}>▶　촬영 시작　→</button>
+              </div>
+            </section>
+
+            <section className="dashboard-grid">
+              <article className="dash-panel spot-panel"><div className="panel-title"><h3>⌖ 근처 촬영 명소</h3><button onClick={() => setSection('spots')}>더보기 ›</button></div><div className="spot-list">{places.slice(0, 3).map((place, index) => <button key={`${place.name}-${index}`} className="spot-row" onClick={() => setSection('spots')}><img src={[ 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e', 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df', 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a'][index % 3] + '?auto=format&fit=crop&w=250&q=75'} alt=""/><span><strong>{place.name}</strong><small>⌖ {place.distance.toFixed(1)}km · {place.kind}</small></span><b>♡</b></button>)}</div></article>
+
+              <article className="dash-panel"><div className="panel-title"><h3>☀ 날씨 기반 촬영 추천</h3></div><div className="weather-tabs"><button className="active">오늘</button><button onClick={() => setSection('weather')}>내일</button><button onClick={() => setSection('weather')}>모레</button></div>
+                <button className="recommend-row" onClick={() => setSection('weather')}><span className="rec-icon">▧</span><span><strong>{suitable ? '야외 촬영 추천' : '실내 촬영 추천'}</strong><small>{suitable ? '바람과 구름이 촬영하기 좋은 조건입니다.' : '현재 날씨는 실내 촬영이 더 안정적입니다.'}</small></span><b>{suitable ? '적합' : '주의'}</b></button>
+              </article>
+
+              <article className="dash-panel"><div className="panel-title"><h3>▧ 최근 촬영 기록</h3><button onClick={() => setSection('journal')}>더보기 ›</button></div><div className="recent-list">
+                {(photos.length ? photos : communityPhotos).slice(0, 3).map((photo) => <button className="recent-row" key={photo.id} onClick={() => setSelectedPhoto(photo)}><img src={photo.src} alt=""/><span><strong>{photo.title}</strong><small>{photo.date}</small><small>{photo.settings}</small></span><b>•••</b></button>)}
+              </div></article>
+            </section>
+          </>
+        )}
+
+        {section === 'spots' && (
+          <section className="content-section"><div className="section-toolbar"><div><span>현재 위치 기준 · OpenStreetMap 명소 데이터</span><h2>{places.length}개의 촬영 명소</h2></div><button onClick={() => setLocation({ ...location })}>내 위치 새로고침</button></div>
+            <div className="spots-layout"><div className="map-panel">
+              <MapContainer center={[location.lat, location.lon]} zoom={13} scrollWheelZoom className="leaflet-map">
+                <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <Marker position={[location.lat, location.lon]} icon={L.divIcon({ className: 'leaflet-my-marker', html: '내 위치', iconSize: [58, 24] })}><Popup>현재 위치</Popup></Marker>
+                {places.map((place, index) => <Marker key={`${place.name}-${index}`} position={[place.lat, place.lon]} icon={L.divIcon({ className: 'leaflet-place-marker', html: String(index + 1), iconSize: [28, 28] })}><Popup><strong>{place.name}</strong><br/>{place.distance.toFixed(1)} km · {place.kind}</Popup></Marker>)}
+              </MapContainer>
+            </div>
+              <div className="place-list">{places.map((place, index) => <button key={index} className="place-card" onClick={() => setPracticePos({ lat: place.lat, lon: place.lon, heading: 0, zoom: 1, scene: index % 4 })}><div><small>{place.kind}</small><strong>{place.name}</strong><span>{place.distance.toFixed(1)} km 거리</span></div><b>가상 연습 시작 ↗</b></button>)}</div>
+            </div>
+          </section>
+        )}
+
+        {section === 'weather' && (
+          <section className="content-section"><div className="weather-hero"><div><span>Open-Meteo 실시간 데이터</span><h2>{weather?.temp ?? 22}°C <small>{weather ? weatherCodeLabel(weather.code) : '불러오는 중'}</small></h2><p>{location.city}</p></div><div className="weather-score"><strong>{weather ? Math.round(100 - weather.cloud * 0.45 - weather.wind * 3) : 88}</strong><span>촬영 적합도</span></div></div>
+            <div className="weather-cards">{[['구름량', weather?.cloud ?? 18, '%'], ['풍속', weather?.wind ?? 2.9, 'm/s'], ['습도', weather?.humidity ?? 48, '%']].map(([label, value, unit]) => <article key={String(label)}><span>{label}</span><strong>{value}{unit}</strong></article>)}</div>
+            <div className="forecast-callout"><b>{suitable ? '지금 촬영하기 좋은 날씨입니다' : '실내 촬영 또는 장비 보호를 권장합니다'}</b><p>온도, 구름량과 풍속을 기반으로 한 실시간 추천입니다.</p><button onClick={openCamera}>카메라 켜기</button></div>
+          </section>
+        )}
+
+        {section === 'journal' && (
+          <section className="content-section"><div className="section-toolbar"><div><span>나의 라이브러리</span><h2>최근 촬영</h2></div><label className="upload-button">사진 업로드<input type="file" accept="image/*" onChange={uploadPhoto} /></label></div>
+            <div className="journal-grid">{photos.length ? photos.map((photo) => <button key={photo.id} className="journal-card" onClick={() => setSelectedPhoto(photo)}><img src={photo.src} alt=""/><span><strong>{photo.title}</strong><small>{photo.settings}</small></span></button>) : <div className="journal-empty"><b>아직 업로드한 사진이 없습니다</b><p>카메라로 촬영하거나 사진을 업로드하세요.</p><button onClick={openCamera}>촬영 시작</button></div>}</div>
+            <div className="community-block"><div className="section-toolbar"><div><span>COMMUNITY</span><h2>다른 사람의 촬영 설정 살펴보기</h2></div></div><div className="community-grid">{communityPhotos.map((photo) => <button key={photo.id} className="community-card" onClick={() => setSelectedPhoto(photo)}><img src={photo.src} alt=""/><span><strong>{photo.title}</strong><small>{photo.settings}</small></span></button>)}</div></div>
+          </section>
+        )}
+
+        {(section === 'film' || section === 'camera' || section === 'lens') && (
+          <section className="content-section"><div className="section-toolbar"><div><span>CameraScore · Wikimedia Commons API</span><h2>{section === 'film' ? '필름카메라 찾기' : section === 'camera' ? '카메라 소개' : '렌즈 탐색'}</h2></div><a className="external-link" href="https://www.camerascore.com/data/" target="_blank" rel="noreferrer">CameraScore 데이터 보기 ↗</a></div>
+            <div className="catalog-search"><input value={catalogQuery} onChange={(e) => setCatalogQuery(e.target.value)} placeholder="모델명 또는 제조사 검색"/><button onClick={() => searchCatalog(catalogKey)}>{loadingCatalog ? '검색 중...' : '검색'}</button></div>
+            <div className="catalog-grid">{activeCatalog.map((item, index) => <article className="catalog-card" key={`${item.name}-${index}`}><div className="catalog-image"><img src={item.image} alt=""/><b>{item.score}점</b></div><div><small>{item.meta}</small><h3>{item.name}</h3><a href="https://www.camerascore.com/data/" target="_blank" rel="noreferrer">상세 사양 보기</a></div></article>)}</div>
+          </section>
+        )}
+
+        {section === 'settings' && <section className="content-section"><div className="settings-card"><h2>촬영 설정</h2><label>프로필 이름<input defaultValue="김사진" /></label><label>카메라 기본값<select><option>Sony α7 IV</option><option>Canon EOS R6 II</option><option>Fujifilm X-T5</option></select></label><label>기본 화질<select><option>높음 · JPEG</option><option>원본</option></select></label><button className="save-settings">설정 저장</button></div></section>}
+      </main>
+
+      {cameraOpen && <div className="camera-modal"><div className="camera-stage">{shotFlash && <div className="flash"></div>}<video ref={videoRef} autoPlay playsInline muted /><canvas ref={canvasRef} /><div className="camera-overlay"><span>{weather?.temp ?? 22}°C · ISO {weather && weather.cloud > 60 ? 400 : 100}</span><strong>LIVE</strong></div><button className="close-camera" onClick={closeCamera}>×</button><div className="camera-controls"><button onClick={takePhoto} className="shutter"><span></span></button></div></div></div>}
+      {selectedPhoto && <div className="photo-modal" onClick={() => setSelectedPhoto(null)}><div className="photo-detail" onClick={(e) => e.stopPropagation()}><button className="close-detail" onClick={() => setSelectedPhoto(null)}>×</button><img src={selectedPhoto.src} alt=""/><div><small>{selectedPhoto.origin === 'community' ? 'COMMUNITY PHOTO' : 'MY PHOTO'}</small><h2>{selectedPhoto.title}</h2><p>{selectedPhoto.settings}</p></div></div></div>}
+      {section === 'practice' && (
+          <section className="content-section practice-section">
+            <div className="section-toolbar"><div><span>GPS 기반 가상 촬영 스튜디오</span><h2>{places[practicePos.scene]?.name || '서울숲'} 촬영 연습</h2></div><button onClick={() => setPracticePos((p) => ({ ...p, lat: location.lat, lon: location.lon, heading: 0 }))}>내 위치로 이동</button></div>
+            <div className="practice-layout">
+              <div className="practice-view" style={{ '--heading': `${practicePos.heading}deg`, '--practice-zoom': practicePos.zoom } as React.CSSProperties}>
+                <div className="practice-sky"></div>
+                <div className="practice-landscape"></div>
+                <div className="practice-road"></div>
+                <div className="practice-trees"><span></span><span></span><span></span><span></span><span></span></div>
+                <div className="practice-grid"></div>
+                <div className="practice-overlay"><span>GPS {practicePos.lat.toFixed(5)}, {practicePos.lon.toFixed(5)}</span><b>LIVE PRACTICE</b></div>
+                <div className="practice-controls">
+                  <button onClick={() => setPracticePos((p) => ({ ...p, heading: p.heading - 15 }))}>← 회전</button>
+                  <button onClick={() => setPracticePos((p) => ({ ...p, zoom: Math.min(1.35, p.zoom + 0.08) }))}>＋ 확대</button>
+                  <button onClick={() => setPracticePos((p) => ({ ...p, zoom: Math.max(.85, p.zoom - 0.08) }))}>－ 축소</button>
+                  <button onClick={() => setPracticePos((p) => ({ ...p, heading: p.heading + 15 }))}>회전 →</button>
+                </div>
+                <button className="practice-shutter" onClick={() => {
+                  const next: Photo = { id: crypto.randomUUID(), src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1000&q=85', title: '가상 촬영 연습', date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: `가상 연습 · F/4 · 1/250 · ISO 100 · 방향 ${practicePos.heading}°`, origin: 'mine' };
+                  setPhotos((current) => [next, ...current].slice(0, 20));
+                  setShotFlash(true); window.setTimeout(() => setShotFlash(false), 180);
+                }}><span></span></button>
+              </div>
+              <aside className="practice-side">
+                <div><span>현재 위치</span><strong>{places[practicePos.scene]?.name || '서울숲'}</strong><small>{practicePos.lat.toFixed(5)} / {practicePos.lon.toFixed(5)}</small></div>
+                <div><span>촬영 방향</span><strong>{practicePos.heading}°</strong></div>
+                <div><span>추천 설정</span><strong>F/4 · 1/250 · ISO 100</strong></div>
+                <div className="practice-place-list">{places.map((place, index) => <button key={index} onClick={() => setPracticePos((p) => ({ ...p, lat: place.lat, lon: place.lon, scene: index }))}>{place.name}</button>)}</div>
+              </aside>
+            </div>
+          </section>
+        )}
+    </div>
+  );
+}
