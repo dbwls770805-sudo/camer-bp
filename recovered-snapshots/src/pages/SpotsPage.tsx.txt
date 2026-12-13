@@ -1,1745 +1,818 @@
 
+
 import { useEffect, useRef, useState } from 'react'
 import type { MenuId } from '../App'
 
-type Spot = {
-  id: string
-  name: string
-  region: string
-  category: string
-  description: string
-  lat: number
-  lon: number
-  image?: string
-  wiki?: string
+type Props = {
+  onMove: (menu: MenuId) => void
 }
 
-type Position = {
-  lat: number
-  lon: number
-}
+function ShootPage({ onMove }: Props) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const requestRef = useRef(0)
+  const photoRef = useRef('')
 
-type Route = {
-  distance: number
-  duration: number
-  geometry: {
-    coordinates: number[][]
-  }
-}
-
-const initialSpots: Spot[] = [
-  {
-    id: '1',
-    name: '서울숲',
-    region: '서울',
-    category: '자연',
-    description: '숲과 산책로를 활용한 인물 및 자연 촬영',
-    lat: 37.5446,
-    lon: 127.037,
-  },
-  {
-    id: '2',
-    name: '낙산공원',
-    region: '서울',
-    category: '야경',
-    description: '성곽과 도시의 야경을 담기 좋은 장소',
-    lat: 37.5805,
-    lon: 127.0075,
-  },
-  {
-    id: '3',
-    name: '경복궁',
-    region: '서울',
-    category: '건축',
-    description: '한국 전통 건축과 궁궐 풍경',
-    lat: 37.5796,
-    lon: 126.977,
-  },
-  {
-    id: '4',
-    name: '북촌한옥마을',
-    region: '서울',
-    category: '건축',
-    description: '전통 한옥과 골목 풍경',
-    lat: 37.5826,
-    lon: 126.983,
-  },
-  {
-    id: '5',
-    name: '올림픽공원',
-    region: '서울',
-    category: '인물',
-    description: '넓은 잔디와 나무를 활용한 인물 촬영',
-    lat: 37.5209,
-    lon: 127.1215,
-  },
-  {
-    id: '6',
-    name: '남산서울타워',
-    region: '서울',
-    category: '야경',
-    description: '서울 도심의 파노라마와 야경',
-    lat: 37.5512,
-    lon: 126.9882,
-  },
-  {
-    id: '7',
-    name: '광안리해수욕장',
-    region: '부산',
-    category: '야경',
-    description: '광안대교와 바다를 배경으로 촬영',
-    lat: 35.1532,
-    lon: 129.1187,
-  },
-  {
-    id: '8',
-    name: '감천문화마을',
-    region: '부산',
-    category: '스냅',
-    description: '알록달록한 건물과 골목 사진',
-    lat: 35.0975,
-    lon: 129.0106,
-  },
-  {
-    id: '9',
-    name: '해운대해수욕장',
-    region: '부산',
-    category: '풍경',
-    description: '해변과 도시가 어우러지는 풍경',
-    lat: 35.1587,
-    lon: 129.1604,
-  },
-  {
-    id: '10',
-    name: '성산일출봉',
-    region: '제주',
-    category: '풍경',
-    description: '일출과 제주의 자연 경관',
-    lat: 33.4581,
-    lon: 126.9425,
-  },
-  {
-    id: '11',
-    name: '섭지코지',
-    region: '제주',
-    category: '자연',
-    description: '해안 절벽과 바다 풍경',
-    lat: 33.4239,
-    lon: 126.9302,
-  },
-  {
-    id: '12',
-    name: '한라산',
-    region: '제주',
-    category: '자연',
-    description: '산악 풍경과 계절별 자연 촬영',
-    lat: 33.3617,
-    lon: 126.5292,
-  },
-  {
-    id: '13',
-    name: '전주한옥마을',
-    region: '전북',
-    category: '건축',
-    description: '전통 한옥과 한복 인물 촬영',
-    lat: 35.815,
-    lon: 127.153,
-  },
-  {
-    id: '14',
-    name: '첨성대',
-    region: '경북',
-    category: '건축',
-    description: '역사 유적과 계절별 꽃 풍경',
-    lat: 35.8347,
-    lon: 129.219,
-  },
-  {
-    id: '15',
-    name: '동궁과 월지',
-    region: '경북',
-    category: '야경',
-    description: '전통 건축과 연못에 비치는 야경',
-    lat: 35.8345,
-    lon: 129.2266,
-  },
-  {
-    id: '16',
-    name: '세종호수공원',
-    region: '세종',
-    category: '풍경',
-    description: '호수와 일몰을 활용한 풍경 촬영',
-    lat: 36.4965,
-    lon: 127.2706,
-  },
-  {
-    id: '17',
-    name: '한밭수목원',
-    region: '대전',
-    category: '자연',
-    description: '꽃과 나무를 활용한 자연 및 인물 촬영',
-    lat: 36.3676,
-    lon: 127.3886,
-  },
-  {
-    id: '18',
-    name: '경포해변',
-    region: '강원',
-    category: '풍경',
-    description: '동해의 바다와 일출 촬영',
-    lat: 37.8057,
-    lon: 128.9088,
-  },
-  {
-    id: '19',
-    name: '순천만습지',
-    region: '전남',
-    category: '자연',
-    description: '갈대밭과 습지의 자연 풍경',
-    lat: 34.885,
-    lon: 127.509,
-  },
-  {
-    id: '20',
-    name: '수원화성',
-    region: '경기',
-    category: '건축',
-    description: '성곽과 전통 건축물 촬영',
-    lat: 37.288,
-    lon: 127.014,
-  },
-]
-
-const categories = [
-  '전체',
-  '풍경',
-  '자연',
-  '야경',
-  '인물',
-  '건축',
-  '스냅',
-]
-
-const regions = [
-  '전체',
-  '서울',
-  '경기',
-  '인천',
-  '부산',
-  '대전',
-  '대구',
-  '광주',
-  '울산',
-  '세종',
-  '강원',
-  '충북',
-  '충남',
-  '전북',
-  '전남',
-  '경북',
-  '경남',
-  '제주',
-]
-
-const FAVORITES_KEY = 'photoshoot-favorite-spots'
-
-let kakaoPromise: Promise<any> | null = null
-
-function loadKakao(): Promise<any> {
-  const win = window as Window & { kakao?: any }
-
-  if (win.kakao?.maps?.services) {
-    return Promise.resolve(win.kakao)
-  }
-
-  if (kakaoPromise) return kakaoPromise
-
-  kakaoPromise = new Promise((resolve, reject) => {
-    const key = import.meta.env.VITE_KAKAO_MAP_KEY
-
-    if (!key) {
-      reject(new Error('카카오맵 API 키가 없습니다.'))
-      return
-    }
-
-    const ready = () => {
-      if (!win.kakao?.maps) {
-        reject(new Error('카카오맵 연결 실패'))
-        return
-      }
-
-      win.kakao.maps.load(() => resolve(win.kakao))
-    }
-
-    if (win.kakao?.maps) {
-      ready()
-      return
-    }
-
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src*="dapi.kakao.com/v2/maps/sdk.js"]'
-    )
-
-    if (existing) {
-      existing.addEventListener('load', ready, { once: true })
-      existing.addEventListener(
-        'error',
-        () => reject(new Error('카카오맵 연결 실패')),
-        { once: true }
-      )
-      return
-    }
-
-    const script = document.createElement('script')
-
-    script.src =
-      `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${key}&libraries=services&autoload=false`
-
-    script.async = true
-    script.dataset.kakaoMaps = 'true'
-    script.onload = ready
-    script.onerror = () =>
-      reject(new Error('카카오맵 SDK 연결 실패'))
-
-    document.head.appendChild(script)
-  })
-
-  kakaoPromise = kakaoPromise.catch((error) => {
-    kakaoPromise = null
-    throw error
-  })
-
-  return kakaoPromise
-}
-
-
-async function getWikiInfo(name: string) {
-  const aliases: Record<string, string[]> = {
-    '남산서울타워': ['N서울타워', '남산타워', 'N Seoul Tower'],
-    '경포해변': ['경포해수욕장', '경포대', 'Gyeongpo Beach'],
-    '순천만습지': ['순천만', '순천만 자연생태공원', 'Suncheon Bay'],
-    '광안리해수욕장': ['광안리해수욕장', 'Gwangalli Beach'],
-    '해운대해수욕장': ['해운대해수욕장', 'Haeundae Beach'],
-    '세종호수공원': ['세종호수공원', 'Sejong Lake Park'],
-    '동궁과 월지': ['경주 동궁과 월지', 'Donggung Palace and Wolji Pond'],
-    '서울숲': ['서울숲', 'Seoul Forest'],
-  }
-
-  const names = [...new Set([name, ...(aliases[name] || [])])]
-
-  let fallback = null
-
-  for (const title of names) {
-    try {
-      const language = /^[a-zA-Z]/.test(title) ? 'en' : 'ko'
-
-      const params = new URLSearchParams({
-        action: 'query',
-        titles: title,
-        redirects: '1',
-        prop: 'pageimages|extracts|info',
-        piprop: 'thumbnail',
-        pilicense: 'free',
-        pithumbsize: '900',
-        exintro: '1',
-        explaintext: '1',
-        exsentences: '3',
-        inprop: 'url',
-        format: 'json',
-        origin: '*',
-      })
-
-      const response = await fetch(
-        `https://${language}.wikipedia.org/w/api.php?${params}`
-      )
-
-      if (!response.ok) continue
-
-      const data = await response.json()
-
-      const pages = Object.values(
-        data.query?.pages || {}
-      ) as Array<{
-        missing?: string
-        title?: string
-        thumbnail?: { source: string }
-        extract?: string
-        fullurl?: string
-      }>
-
-      const page = pages[0]
-
-      if (!page || page.missing !== undefined) continue
-
-      const result = {
-        image: page.thumbnail?.source,
-        description: language === 'ko' ? page.extract : undefined,
-        wiki: page.fullurl,
-      }
-
-      if (result.image) return result
-
-      fallback = fallback || result
-    } catch {
-      continue
-    }
-  }
-
-  return fallback
-}
-
-function readFavorites(): Spot[] {
-  try {
-    const data = JSON.parse(
-      localStorage.getItem(FAVORITES_KEY) || '[]'
-    )
-
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
-}
-
-
-function SpotsPage(
-  _props: { onMove: (menu: MenuId) => void }
-) {
-  const [spots, setSpots] = useState<Spot[]>(initialSpots)
-  const [favorites, setFavorites] = useState<Spot[]>(readFavorites)
-
-  const [selected, setSelected] = useState<Spot | null>(null)
-  const [query, setQuery] = useState('')
-  const [region, setRegion] = useState('전체')
-  const [category, setCategory] = useState('전체')
-  const [favoriteOnly, setFavoriteOnly] = useState(false)
-  const [visibleCount, setVisibleCount] = useState(12)
-
+  const [active, setActive] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [mapError, setMapError] = useState('')
+  const [facing, setFacing] =
+    useState<'user' | 'environment'>('environment')
 
-  const [origin, setOrigin] = useState<Position | null>(null)
-  const [originName, setOriginName] = useState('')
-  const [originQuery, setOriginQuery] = useState('')
+  const [grid, setGrid] = useState(true)
+  const [photo, setPhoto] = useState('')
+  const [error, setError] = useState('')
 
-  const [routes, setRoutes] = useState<Route[]>([])
-  const [routeIndex, setRouteIndex] = useState(0)
-  const [routeLoading, setRouteLoading] = useState(false)
-  const [routeError, setRouteError] = useState('')
+  function stopCamera() {
+    requestRef.current += 1
 
-  const mapRef = useRef<HTMLDivElement>(null)
-  const mapObject = useRef<any>(null)
-  const mapApi = useRef<any>(null)
-  const overlays = useRef<any[]>([])
+    streamRef.current?.getTracks().forEach((track) => {
+      track.stop()
+    })
 
-  const selectedRoute = routes[routeIndex]
+    streamRef.current = null
 
-  // 초기 명소 사진과 소개 불러오기
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+  }
 
   useEffect(() => {
-    let cancelled = false
-
-    async function loadImages() {
-      for (let i = 0; i < initialSpots.length; i += 4) {
-        if (cancelled) return
-
-        const batch = initialSpots.slice(i, i + 4)
-
-        const results = await Promise.all(
-          batch.map(async (spot) => {
-            try {
-              const info = await getWikiInfo(spot.name)
-              return { id: spot.id, info }
-            } catch {
-              return { id: spot.id, info: null }
-            }
-          })
-        )
-
-        if (cancelled) return
-
-        setSpots((old) =>
-          old.map((spot) => {
-            const result = results.find(
-              (item) => item.id === spot.id
-            )
-
-            if (!result?.info) return spot
-
-            return {
-              ...spot,
-              image: result.info.image,
-              wiki: result.info.wiki,
-              description:
-                result.info.description || spot.description,
-            }
-          })
-        )
-      }
-    }
-
-    void loadImages()
-
     return () => {
-      cancelled = true
+      requestRef.current += 1
+
+      streamRef.current?.getTracks().forEach((track) => {
+        track.stop()
+      })
+
+      if (photoRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(photoRef.current)
+      }
     }
   }, [])
 
-  // 관심 명소 저장
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        FAVORITES_KEY,
-        JSON.stringify(favorites)
-      )
-    } catch {
-      setNotice('관심 명소를 저장하지 못했습니다.')
+  function updatePhoto(value: string) {
+    if (photoRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(photoRef.current)
     }
-  }, [favorites])
 
-  function isFavorite(spot: Spot) {
-    return favorites.some(
-      (item) => item.id === spot.id
-    )
+    photoRef.current = value
+    setPhoto(value)
   }
 
-  function toggleFavorite(spot: Spot) {
-    setFavorites((old) =>
-      old.some((item) => item.id === spot.id)
-        ? old.filter((item) => item.id !== spot.id)
-        : [...old, spot]
-    )
-  }
+  async function startCamera(
+    direction: 'user' | 'environment' = facing
+  ) {
+    stopCamera()
 
-  // 카카오 장소 검색
+    const request = requestRef.current
 
-  async function searchKakao() {
-    const keyword = query.trim() ||
-      `${region === '전체' ? '' : region} ${category === '전체' ? '관광명소' : category + ' 명소'}`.trim()
-
+    setError('')
+    updatePhoto('')
+    setActive(true)
     setLoading(true)
-    setNotice('')
+    setFacing(direction)
 
     try {
-      const kakao = await loadKakao()
-      const places = new kakao.maps.services.Places()
-
-      const results = await new Promise<any[]>((resolve, reject) => {
-        places.keywordSearch(
-          keyword,
-          (data: any[], status: string) => {
-            if (status === kakao.maps.services.Status.OK) {
-              resolve(data)
-            } else if (
-              status === kakao.maps.services.Status.ZERO_RESULT
-            ) {
-              resolve([])
-            } else {
-              reject(new Error('장소 검색에 실패했습니다.'))
-            }
-          },
-          { size: 15 }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(
+          '현재 브라우저에서는 카메라를 사용할 수 없습니다. HTTPS 또는 localhost에서 실행해 주세요.'
         )
-      })
+      }
 
-      if (!results.length) {
-        setNotice('검색된 장소가 없습니다.')
+      const stream =
+        await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: direction },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
+        })
+
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach((track) => track.stop())
         return
       }
 
-      const found: Spot[] = results.map((item) => ({
-        id: `kakao-${item.id}`,
-        name: item.place_name,
-        region: (item.address_name || '기타').split(' ')[0],
-        category: category === '전체' ? '검색 명소' : category,
-        description:
-          item.road_address_name ||
-          item.address_name ||
-          '카카오 장소 검색 결과',
-        lat: Number(item.y),
-        lon: Number(item.x),
-      }))
+      streamRef.current = stream
 
-      setSpots((old) => {
-        const merged = new Map(
-          old.map((spot) => [spot.id, spot])
-        )
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        await videoRef.current.play()
+      }
+    } catch (err) {
+      if (request !== requestRef.current) return
 
-        found.forEach((spot) => {
-          merged.set(spot.id, spot)
-        })
-
-        return Array.from(merged.values())
+      streamRef.current?.getTracks().forEach((track) => {
+        track.stop()
       })
 
-      setQuery('')
-      setRegion('전체')
-      setCategory('전체')
-      setFavoriteOnly(false)
-      setVisibleCount((value) => value + found.length + 12)
-      setNotice(`${found.length}개의 검색 결과를 추가했습니다.`)
+      streamRef.current = null
+      setActive(false)
 
-      // 검색한 명소의 사진도 조회
-      const enriched = await Promise.all(
-        found.map(async (spot) => {
-          try {
-            const info = await getWikiInfo(spot.name)
-
-            return info
-              ? {
-                  ...spot,
-                  image: info.image,
-                  wiki: info.wiki,
-                }
-              : spot
-          } catch {
-            return spot
-          }
-        })
-      )
-
-      setSpots((old) =>
-        old.map((spot) =>
-          enriched.find((item) => item.id === spot.id) || spot
+      if (
+        err instanceof DOMException &&
+        err.name === 'NotAllowedError'
+      ) {
+        setError(
+          '카메라 권한이 거부되었습니다. 브라우저 설정에서 카메라 접근을 허용해 주세요.'
         )
-      )
-    } catch (error) {
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : '명소 검색 실패'
-      )
+      } else if (
+        err instanceof DOMException &&
+        err.name === 'NotFoundError'
+      ) {
+        setError('연결된 카메라를 찾을 수 없습니다.')
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : '카메라를 실행하지 못했습니다.'
+        )
+      }
     } finally {
-      setLoading(false)
+      if (request === requestRef.current) {
+        setLoading(false)
+      }
     }
   }
 
-  // 명소 선택 후 지도 표시
-
-  useEffect(() => {
-    if (!selected) return
-
-    let cancelled = false
-    const container = mapRef.current
-
-    setMapError('')
-    mapObject.current = null
-
-    async function initMap() {
-      try {
-        const kakao = await loadKakao()
-
-        if (cancelled || !container || !selected) return
-
-        const position = new kakao.maps.LatLng(
-          selected.lat,
-          selected.lon
-        )
-
-        const map = new kakao.maps.Map(container, {
-          center: position,
-          level: 4,
-        })
-
-        mapApi.current = kakao
-        mapObject.current = map
-
-        const marker = new kakao.maps.Marker({
-          map,
-          position,
-        })
-
-        overlays.current = [marker]
-
-        const label = document.createElement('div')
-        label.textContent = selected.name
-        label.style.cssText =
-          'padding:8px 12px;color:#17140f;background:#fff;border-radius:6px;font-size:13px;'
-
-        const info = new kakao.maps.InfoWindow({
-          content: label,
-        })
-
-        info.open(map, marker)
-
-        overlays.current.push({
-          setMap: () => info.close(),
-        })
-
-        if (origin) {
-          drawRoute(map, kakao, origin, selectedRoute)
-        }
-      } catch {
-        if (!cancelled) {
-          setMapError('카카오 지도를 불러오지 못했습니다.')
-        }
-      }
-    }
-
-    void initMap()
-
-    return () => {
-      cancelled = true
-
-      overlays.current.forEach((item) => item.setMap(null))
-      overlays.current = []
-
-      mapObject.current = null
-      container?.replaceChildren()
-    }
-  }, [selected])
-
-  function drawRoute(
-    map: any,
-    kakao: any,
-    start: Position,
-    route?: Route
-  ) {
-    if (!selected) return
-
-    overlays.current.forEach((item) => item.setMap(null))
-    overlays.current = []
-
-    const startPoint = new kakao.maps.LatLng(
-      start.lat,
-      start.lon
-    )
-
-    const endPoint = new kakao.maps.LatLng(
-      selected.lat,
-      selected.lon
-    )
-
-    const startMarker = new kakao.maps.Marker({
-      map,
-      position: startPoint,
-      title: '출발지',
-    })
-
-    const endMarker = new kakao.maps.Marker({
-      map,
-      position: endPoint,
-      title: selected.name,
-    })
-
-    overlays.current.push(startMarker, endMarker)
-
-    const bounds = new kakao.maps.LatLngBounds()
-
-    bounds.extend(startPoint)
-    bounds.extend(endPoint)
-
-    if (route) {
-      const path = route.geometry.coordinates.map(
-        ([lon, lat]) => {
-          const point = new kakao.maps.LatLng(lat, lon)
-          bounds.extend(point)
-          return point
-        }
-      )
-
-      const line = new kakao.maps.Polyline({
-        map,
-        path,
-        strokeWeight: 6,
-        strokeColor: '#357be8',
-        strokeOpacity: 0.9,
-        strokeStyle: 'solid',
-      })
-
-      overlays.current.push(line)
-    }
-
-    map.setBounds(bounds)
+  function closeCamera() {
+    stopCamera()
+    setActive(false)
+    setLoading(false)
   }
 
-  // 실제 자동차 경로 API
+  function switchCamera() {
+    void startCamera(
+      facing === 'environment'
+        ? 'user'
+        : 'environment'
+    )
+  }
 
-  useEffect(() => {
-    if (!selected || !origin) return
+  function capturePhoto() {
+    const video = videoRef.current
 
-    const controller = new AbortController()
-
-    async function loadRoute() {
-      if (!selected || !origin) return
-
-      setRouteLoading(true)
-      setRouteError('')
-      setRoutes([])
-      setRouteIndex(0)
-
-      try {
-        const coordinates =
-          `${origin.lon},${origin.lat};${selected.lon},${selected.lat}`
-
-        const response = await fetch(
-          `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson&alternatives=true&steps=false`,
-          { signal: controller.signal }
-        )
-
-        if (!response.ok) {
-          throw new Error('경로 API 연결 실패')
-        }
-
-        const data = await response.json()
-
-        if (data.code !== 'Ok' || !data.routes?.length) {
-          throw new Error('자동차 이동 경로를 찾지 못했습니다.')
-        }
-
-        const result: Route[] = data.routes
-
-        result.sort((a, b) => a.duration - b.duration)
-
-        if (!controller.signal.aborted) {
-          setRoutes(result)
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setRouteError(
-            error instanceof Error
-              ? error.message
-              : '경로 검색 실패'
-          )
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setRouteLoading(false)
-        }
-      }
-    }
-
-    void loadRoute()
-
-    return () => controller.abort()
-  }, [selected, origin])
-
-  useEffect(() => {
-    if (
-      selected &&
-      origin &&
-      mapObject.current &&
-      mapApi.current
-    ) {
-      drawRoute(
-        mapObject.current,
-        mapApi.current,
-        origin,
-        selectedRoute
-      )
-    }
-  }, [selectedRoute, origin, selected])
-
-  // 현재 위치 조회
-
-  function getCurrentLocation() {
-    setRouteError('')
-
-    if (!navigator.geolocation) {
-      setRouteError('현재 위치 기능을 지원하지 않습니다.')
+    if (!video || !video.videoWidth) {
+      setError('카메라가 준비될 때까지 기다려 주세요.')
       return
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setOrigin({
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-        })
+    const canvas = document.createElement('canvas')
 
-        setOriginName('현재 위치')
-      },
-      () => {
-        setRouteError(
-          '위치 권한을 허용하거나 출발지를 직접 입력해 주세요.'
-        )
-      },
-      {
-        enableHighAccuracy: false,
-        timeout: 10000,
-        maximumAge: 60000,
-      }
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+
+    const context = canvas.getContext('2d')
+
+    if (!context) return
+
+    context.drawImage(
+      video,
+      0,
+      0,
+      canvas.width,
+      canvas.height
     )
+
+    updatePhoto(canvas.toDataURL('image/jpeg', 0.95))
+
+    closeCamera()
+    setError('')
   }
 
-  // 출발지 직접 검색
-
-  async function searchOrigin() {
-    if (!originQuery.trim()) return
-
-    setRouteError('')
-
-    try {
-      const kakao = await loadKakao()
-      const places = new kakao.maps.services.Places()
-
-      places.keywordSearch(
-        originQuery.trim(),
-        (results: any[], status: string) => {
-          if (
-            status !== kakao.maps.services.Status.OK ||
-            !results.length
-          ) {
-            setRouteError('출발지를 찾지 못했습니다.')
-            return
-          }
-
-          const result = results[0]
-
-          setOrigin({
-            lat: Number(result.y),
-            lon: Number(result.x),
-          })
-
-          setOriginName(result.place_name)
-        }
-      )
-    } catch {
-      setRouteError('출발지 검색 실패')
-    }
+  function openNativeCamera() {
+    closeCamera()
+    setError('')
+    inputRef.current?.click()
   }
 
-  function openSpot(spot: Spot) {
-    setRoutes([])
-    setRouteIndex(0)
-    setRouteError('')
-    setSelected(spot)
+  function downloadPhoto() {
+    if (!photo) return
 
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    })
+    const link = document.createElement('a')
+
+    link.href = photo
+    link.download = `PhotoShoot-${Date.now()}.jpg`
+
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
   }
-
-  function formatDuration(seconds: number) {
-    const minutes = Math.round(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-
-    return hours > 0
-      ? `${hours}시간 ${minutes % 60}분`
-      : `${minutes}분`
-  }
-
-  const sourceSpots = favoriteOnly
-    ? favorites.map(
-        (item) =>
-          spots.find((spot) => spot.id === item.id) || item
-      )
-    : spots
-
-  const filtered = sourceSpots.filter((spot) => {
-    const matchesRegion =
-      region === '전체' || spot.region.includes(region)
-
-    const matchesCategory =
-      category === '전체' || spot.category === category
-
-    const keyword = query.trim().toLowerCase()
-
-    const matchesQuery =
-      !keyword ||
-      `${spot.name} ${spot.region} ${spot.category}`
-        .toLowerCase()
-        .includes(keyword)
-
-    return matchesRegion && matchesCategory && matchesQuery
-  })
 
   return (
-    <section className="ps-spots">
+    <div className="ps-live-camera">
       <style>{`
-        .ps-spots {
+        .ps-live-camera {
           width: 100%;
-          color: #f4eee1;
-          padding: 10px 0 30px;
+          color: #f3ebdc;
+          padding-bottom: 40px;
         }
 
-        .ps-spots button,
-        .ps-spots input,
-        .ps-spots select {
-          font-family: inherit;
-          font-size: 13px;
+        .ps-live-camera * {
+          box-sizing: border-box;
         }
 
-        .ps-spots button {
-          border: 1px solid #594b34;
-          background: #252117;
-          color: #e6d5b4;
-          border-radius: 8px;
-          padding: 10px 15px;
-          cursor: pointer;
+        .ps-live-camera .page-intro {
+          padding: 36px;
+          border: 1px solid #514638;
+          border-radius: 14px;
+          background: linear-gradient(
+            120deg, #30271b, #171715
+          );
+          margin-bottom: 24px;
         }
 
-        .ps-spots button:hover {
-          border-color: #d4ad6b;
-          background: #393020;
-        }
-
-        .ps-spots button:disabled {
-          opacity: .5;
-          cursor: wait;
-        }
-
-        .ps-spots button.ps-active {
-          background: #d5ad6b;
-          color: #17140f;
-          border-color: #d5ad6b;
-          font-weight: 700;
-        }
-
-        .ps-spots input,
-        .ps-spots select {
-          min-width: 0;
-          padding: 12px;
-          border: 1px solid #514633;
-          border-radius: 8px;
-          background: #171510;
-          color: #f5eddb;
-          outline: none;
-        }
-
-        .ps-spots a {
-          color: #dfbd7d;
-          text-decoration: none;
-        }
-
-        .ps-spots a:hover {
-          text-decoration: underline;
-        }
-
-        .ps-spots-hero {
-          padding: 26px;
-          border: 1px solid #403829;
-          border-radius: 12px;
-          background: linear-gradient(135deg,#292318,#17140f);
-          margin-bottom: 18px;
-        }
-
-        .ps-spots-hero small {
-          color: #c9a86a;
+        .ps-live-label {
+          font-size: 11px;
           letter-spacing: 3px;
-          font-size: 10px;
+          color: #c9a76b;
         }
 
-        .ps-spots-hero h2 {
-          margin: 12px 0;
-          color: #f6efe0;
-          font-size: 26px;
-        }
-
-        .ps-spots-hero p {
-          color: #aaa18f;
-          font-size: 13px;
-        }
-
-        .ps-spots-toolbar {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-          margin-bottom: 12px;
-        }
-
-        .ps-spots-toolbar input {
-          flex: 1;
-          min-width: 140px;
-        }
-
-        .ps-spots-tabs,
-        .ps-spots-filters {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-          margin: 14px 0;
-        }
-
-        .ps-spots-count {
-          color: #a89d88;
-          font-size: 12px;
-          margin: 20px 0 12px;
-        }
-
-        .ps-spots-grid {
-          display: grid;
-          grid-template-columns: repeat(3,minmax(0,1fr));
-          gap: 15px;
-        }
-
-        .ps-spot-card {
-          position: relative;
-          overflow: hidden;
-          border: 1px solid #403829;
-          border-radius: 10px;
-          background: #1c1912;
-          transition: transform .2s,border-color .2s;
-        }
-
-        .ps-spot-card:hover {
-          transform: translateY(-3px);
-          border-color: #a88b55;
-        }
-
-        .ps-spot-open {
-          width: 100%;
-          display: block;
-          text-align: left;
-          border: 0 !important;
-          padding: 0 !important;
-          border-radius: 0 !important;
-          background: transparent !important;
-        }
-
-        .ps-spot-photo {
-          position: relative;
-          height: 190px;
-          overflow: hidden;
-          background: #29261e;
-        }
-
-        .ps-spot-photo img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-
-        .ps-spot-no-photo {
-          display: grid;
-          place-items: center;
-          height: 100%;
-          color: #a99a7d;
-          font-size: 12px;
-          background: linear-gradient(145deg,#302b20,#181610);
-        }
-
-        .ps-spot-tag {
-          position: absolute;
-          left: 12px;
-          top: 12px;
-          background: rgba(0,0,0,.75);
-          color: #f3d59b;
-          border-radius: 20px;
-          padding: 5px 10px;
-          font-size: 11px;
-        }
-
-        .ps-spots button.ps-heart {
-          position: absolute;
-          top: 10px;
-          right: 10px;
-          width: 38px;
-          height: 38px;
-          padding: 0;
-          border-radius: 50%;
-          background: rgba(15,14,10,.8);
-          color: #f0cd8b;
-          font-size: 23px;
-        }
-
-        .ps-spot-body {
-          padding: 17px;
-        }
-
-        .ps-spot-body h3 {
-          color: #f4ecdb;
-          margin: 0 0 6px;
-          font-size: 19px;
-        }
-
-        .ps-spot-body small {
-          color: #c6a66c;
-          font-size: 11px;
-        }
-
-        .ps-spot-body p {
-          color: #aaa18f;
-          font-size: 12px;
-          line-height: 1.7;
-          margin: 10px 0;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-
-        .ps-spot-credit {
-          display: block;
-          padding: 0 17px 12px;
-          font-size: 10px;
-        }
-
-        .ps-spot-more {
-          display: block;
-          margin: 24px auto;
-          min-width: 180px;
-        }
-
-        .ps-spot-detail {
-          border: 1px solid #403829;
-          border-radius: 12px;
-          overflow: hidden;
-          background: #191711;
-          margin-top: 16px;
-        }
-
-        .ps-detail-photo {
-          width: 100%;
-          height: 300px;
-          object-fit: cover;
-          display: block;
-        }
-
-        .ps-detail-body {
-          padding: 24px;
-        }
-
-        .ps-detail-title {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 12px;
-        }
-
-        .ps-detail-title h2 {
-          color: #e9c98c;
-          font-size: 30px;
-          margin: 0;
-        }
-
-        .ps-detail-body p {
-          color: #b8af9d;
-          font-size: 14px;
-          line-height: 1.8;
-        }
-
-        .ps-detail-section {
-          margin-top: 18px;
-          padding: 20px;
-          border: 1px solid #403829;
-          border-radius: 12px;
-          background: #191711;
-        }
-
-        .ps-detail-section h3 {
-          margin: 0 0 16px;
-          color: #e8cc97;
-          font-size: 18px;
-        }
-
-        .ps-spot-map {
-          width: 100%;
-          height: 440px;
-          border-radius: 9px;
-          overflow: hidden;
-          background: #29261f;
-        }
-
-        .ps-route-metrics {
-          display: grid;
-          grid-template-columns: repeat(2,minmax(0,1fr));
-          gap: 12px;
+        .ps-live-camera h2 {
+          font-size: clamp(24px, 3vw, 36px);
+          font-weight: 500;
+          color: #fff8ed;
           margin: 16px 0;
         }
 
-        .ps-route-metrics div {
-          padding: 20px;
-          background: #292319;
-          border-radius: 8px;
-          border: 1px solid #51432e;
+        .ps-live-camera p {
+          color: #b9ae9b;
+          line-height: 1.8;
+          font-size: 14px;
         }
 
-        .ps-route-metrics small {
-          display: block;
-          color: #b4a68b;
-          font-size: 12px;
-        }
-
-        .ps-route-metrics strong {
-          display: block;
-          color: #edcd90;
-          font-size: 25px;
-          margin-top: 10px;
-        }
-
-        .ps-spot-notice {
-          padding: 13px;
-          margin: 10px 0;
-          border-radius: 7px;
-          background: #2a2419;
-          color: #dfc38e;
-          font-size: 12px;
-        }
-
-        .ps-spot-links {
+        .ps-live-cards {
           display: grid;
-          grid-template-columns: repeat(2,minmax(0,1fr));
-          gap: 10px;
+          grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+          gap: 16px;
         }
 
-        .ps-spot-links a {
-          padding: 16px;
-          border: 1px solid #4c402d;
-          border-radius: 8px;
-          background: #252017;
+        .ps-live-card {
+          padding: 28px;
+          border: 1px solid #494235;
+          border-radius: 12px;
+          background: #1c1913;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          min-width: 0;
+        }
+
+        .ps-live-card:hover {
+          border-color: #b99b65;
+        }
+
+        .ps-live-icon {
+          color: #d5b475;
+          margin-bottom: 20px;
+        }
+
+        .ps-live-card h3 {
+          color: #f5ebda;
+          font-size: 22px;
+          margin: 12px 0;
+        }
+
+        .ps-live-card p {
+          flex: 1;
+          margin-bottom: 24px;
+        }
+
+        .ps-live-btn {
+          border: 1px solid #76613d;
+          background: #292219;
+          color: #e5c78d;
+          padding: 13px 19px;
+          border-radius: 9px;
           font-size: 13px;
+          cursor: pointer;
+          transition: .2s;
         }
 
-        @media(max-width:1100px) {
-          .ps-spots-grid {
-            grid-template-columns: repeat(2,minmax(0,1fr));
+        .ps-live-btn:hover {
+          background: #493a25;
+        }
+
+        .ps-live-btn:disabled {
+          opacity: .4;
+          cursor: not-allowed;
+        }
+
+        .ps-live-primary {
+          background: #c9a76b;
+          border-color: #c9a76b;
+          color: #17130e;
+          font-weight: 700;
+        }
+
+        .ps-live-primary:hover {
+          background: #e1c38c;
+        }
+
+        .ps-live-viewer {
+          background: #101110;
+          border: 1px solid #494235;
+          border-radius: 14px;
+          overflow: hidden;
+          max-width: 1100px;
+          margin: 24px auto;
+        }
+
+        .ps-live-topbar {
+          padding: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 12px;
+          background: #1c1b18;
+        }
+
+        .ps-live-screen {
+          position: relative;
+          width: 100%;
+          background: #080909;
+          aspect-ratio: 16 / 10;
+          overflow: hidden;
+        }
+
+        .ps-live-screen video {
+          width: 100%;
+          height: 100%;
+          display: block;
+          object-fit: contain;
+        }
+
+        .ps-live-grid {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: 2;
+        }
+
+        .ps-live-grid span {
+          position: absolute;
+          background: rgba(255,255,255,.35);
+        }
+
+        .ps-live-focus {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 48px;
+          height: 48px;
+          transform: translate(-50%, -50%);
+          border: 1px solid #d9b875;
+          pointer-events: none;
+        }
+
+        .ps-live-controls {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 28px;
+          flex-wrap: wrap;
+          padding: 24px 16px;
+        }
+
+        .ps-live-shutter {
+          width: 74px;
+          height: 74px;
+          padding: 6px;
+          background: transparent;
+          border: 3px solid #f4eee3;
+          border-radius: 50%;
+          cursor: pointer;
+        }
+
+        .ps-live-shutter span {
+          display: block;
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          background: #f4eee3;
+        }
+
+        .ps-live-shutter:active {
+          transform: scale(.92);
+        }
+
+        .ps-live-shutter:disabled {
+          opacity: .4;
+        }
+
+        .ps-live-photo {
+          width: 100%;
+          max-height: 70vh;
+          object-fit: contain;
+          display: block;
+          background: #090909;
+        }
+
+        .ps-live-error {
+          padding: 18px;
+          margin: 20px 0;
+          color: #edc0a5;
+          background: #38231d;
+          border: 1px solid #79513b;
+          border-radius: 10px;
+          line-height: 1.8;
+        }
+
+        .ps-live-loading {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          background: rgba(0,0,0,.75);
+          color: #d5b475;
+          z-index: 3;
+        }
+
+        .ps-live-note {
+          margin-top: 24px;
+          padding: 20px;
+          border: 1px solid #40392d;
+          border-radius: 10px;
+          background: rgba(20,18,14,.7);
+        }
+
+        @media (max-width: 1000px) {
+          .ps-live-cards {
+            grid-template-columns:
+              repeat(2, minmax(0, 1fr));
           }
         }
 
-        @media(max-width:650px) {
-          .ps-spots-grid {
+        @media (max-width: 600px) {
+          .ps-live-cards {
             grid-template-columns: 1fr;
           }
 
-          .ps-spot-photo {
-            height: 210px;
+          .ps-live-camera .page-intro {
+            padding: 24px;
           }
 
-          .ps-spot-map {
-            height: 320px;
+          .ps-live-card {
+            padding: 22px;
           }
 
-          .ps-detail-photo {
-            height: 220px;
+          .ps-live-screen {
+            aspect-ratio: 3 / 4;
           }
 
-          .ps-detail-body,
-          .ps-detail-section {
-            padding: 15px;
+          .ps-live-controls {
+            gap: 12px;
           }
 
-          .ps-route-metrics strong {
-            font-size: 20px;
+          .ps-live-btn {
+            padding: 11px 13px;
+            font-size: 12px;
           }
         }
       `}</style>
 
-      {!selected ? (
-        <>
-          <div className="ps-spots-hero">
-            <small>PHOTO SPOTS</small>
+      <section className="page-intro">
+        <div className="ps-live-label">
+          LIVE CAMERA
+        </div>
 
-            <h2>나만의 촬영 명소를 발견하세요.</h2>
+        <h2>당신의 순간을 기록하세요.</h2>
+
+        <p>
+          실제 카메라로 일상을 기록하거나
+          가상 촬영을 통해 새로운 시선을 발견하세요.
+        </p>
+      </section>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        style={{ display: 'none' }}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+
+          if (file) {
+            closeCamera()
+            updatePhoto(URL.createObjectURL(file))
+            setError('')
+          }
+
+          event.target.value = ''
+        }}
+      />
+
+      {error && (
+        <div className="ps-live-error">
+          {error}
+        </div>
+      )}
+
+      {!active && !photo && (
+        <div className="ps-live-cards">
+
+          <article className="ps-live-card">
+            <svg
+              className="ps-live-icon"
+              width="48"
+              height="48"
+              viewBox="0 0 48 48"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <rect
+                x="12"
+                y="3"
+                width="24"
+                height="42"
+                rx="5"
+              />
+              <circle cx="24" cy="22" r="7" />
+              <path d="M20 39 H28" />
+            </svg>
+
+            <div className="ps-live-label">
+              NATIVE CAMERA
+            </div>
+
+            <h3>기본 카메라 촬영</h3>
 
             <p>
-              전국의 아름다운 풍경과 사진 촬영 장소를 탐색합니다.
+              휴대폰의 기본 카메라를 이용해
+              평소처럼 사진을 촬영합니다.
             </p>
-          </div>
-
-          <div className="ps-spots-tabs">
-            <button
-              className={!favoriteOnly ? 'ps-active' : ''}
-              onClick={() => {
-                setFavoriteOnly(false)
-                setQuery('')
-                setCategory('전체')
-                setRegion('전체')
-              }}
-            >
-              전체 촬영 명소
-            </button>
 
             <button
-              className={favoriteOnly ? 'ps-active' : ''}
-              onClick={() => {
-                setFavoriteOnly(true)
-                setQuery('')
-                setCategory('전체')
-                setRegion('전체')
-              }}
+              type="button"
+              className="ps-live-btn ps-live-primary"
+              onClick={openNativeCamera}
             >
-              ♥ 관심 명소 ({favorites.length})
+              기본 카메라로 이동 →
             </button>
-          </div>
-
-          <div className="ps-spots-toolbar">
-            <select
-              value={region}
-              onChange={(event) =>
-                setRegion(event.target.value)
-              }
-            >
-              {regions.map((item) => (
-                <option key={item} value={item}>
-                  {item === '전체' ? '전국' : item}
-                </option>
-              ))}
-            </select>
-
-            <input
-              placeholder="촬영 명소 또는 지역 검색"
-              value={query}
-              onChange={(event) =>
-                setQuery(event.target.value)
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  void searchKakao()
-                }
-              }}
-            />
-
-            <button
-              className="ps-active"
-              disabled={loading}
-              onClick={searchKakao}
-            >
-              {loading ? '검색 중...' : 'API 명소 검색'}
-            </button>
-          </div>
-
-          <div className="ps-spots-filters">
-            {categories.map((item) => (
-              <button
-                key={item}
-                className={
-                  category === item ? 'ps-active' : ''
-                }
-                onClick={() => {
-                  setCategory(item)
-                  setVisibleCount(12)
-                }}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          {notice && (
-            <div className="ps-spot-notice">
-              {notice}
-            </div>
-          )}
-
-          <div className="ps-spots-count">
-            {favoriteOnly ? '관심 명소' : '촬영 명소'}
-            {' '}
-            {filtered.length}개
-          </div>
-
-          <div className="ps-spots-grid">
-            {filtered.slice(0, visibleCount).map((spot) => (
-              <article
-                className="ps-spot-card"
-                key={spot.id}
-              >
-                <button
-                  className="ps-spot-open"
-                  onClick={() => openSpot(spot)}
-                >
-                  <div className="ps-spot-photo">
-                    {spot.image ? (
-                      <img
-                        src={spot.image}
-                        alt={spot.name}
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="ps-spot-no-photo">
-                        사진 자료 없음
-                      </div>
-                    )}
-
-                    <span className="ps-spot-tag">
-                      {spot.category}
-                    </span>
-                  </div>
-
-                  <div className="ps-spot-body">
-                    <h3>{spot.name}</h3>
-
-                    <small>
-                      {spot.region} · {spot.category}
-                    </small>
-
-                    <p>{spot.description}</p>
-
-                    <small>명소 자세히 보기 →</small>
-                  </div>
-                </button>
-
-                <button
-                  className="ps-heart"
-                  aria-label={
-                    isFavorite(spot)
-                      ? '관심 명소 해제'
-                      : '관심 명소 추가'
-                  }
-                  onClick={() => toggleFavorite(spot)}
-                >
-                  {isFavorite(spot) ? '♥' : '♡'}
-                </button>
-
-                {spot.wiki && (
-                  <a
-                    className="ps-spot-credit"
-                    href={spot.wiki}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Wikipedia · 자료 출처
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-
-          {!filtered.length && (
-            <div className="ps-spot-notice">
-              {favoriteOnly
-                ? '등록된 관심 명소가 없습니다.'
-                : '조건에 맞는 명소가 없습니다. API 명소 검색을 이용해 주세요.'}
-            </div>
-          )}
-
-          {visibleCount < filtered.length && (
-            <button
-              className="ps-spot-more"
-              onClick={() =>
-                setVisibleCount((value) => value + 12)
-              }
-            >
-              촬영 명소 더 보기
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <button
-            onClick={() => {
-              setSelected(null)
-              setRoutes([])
-            }}
-          >
-            ← 촬영 명소 목록
-          </button>
-
-          <article className="ps-spot-detail">
-            {selected.image && (
-              <img
-                className="ps-detail-photo"
-                src={selected.image}
-                alt={selected.name}
-              />
-            )}
-
-            <div className="ps-detail-body">
-              <div className="ps-detail-title">
-                <h2>{selected.name}</h2>
-
-                <button
-                  className={
-                    isFavorite(selected) ? 'ps-active' : ''
-                  }
-                  onClick={() => toggleFavorite(selected)}
-                >
-                  {isFavorite(selected)
-                    ? '♥ 관심 명소'
-                    : '♡ 관심 명소 추가'}
-                </button>
-              </div>
-
-              <p>
-                {selected.region} · {selected.category}
-              </p>
-
-              <p style={{ marginTop: 12 }}>
-                {selected.description}
-              </p>
-
-              {selected.wiki && (
-                <a
-                  href={selected.wiki}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Wikipedia 자료 보기
-                </a>
-              )}
-            </div>
           </article>
 
-          <div className="ps-detail-section">
-            <h3>명소 위치 및 추천 경로</h3>
-
-            <div className="ps-spots-toolbar">
-              <button
-                className="ps-active"
-                onClick={getCurrentLocation}
-              >
-                ◎ 현재 위치에서 출발
-              </button>
-
-              <input
-                placeholder="출발지 직접 입력"
-                value={originQuery}
-                onChange={(event) =>
-                  setOriginQuery(event.target.value)
-                }
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    void searchOrigin()
-                  }
-                }}
+          <article className="ps-live-card">
+            <svg
+              className="ps-live-icon"
+              width="48"
+              height="48"
+              viewBox="0 0 48 48"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <path
+                d="M5 14 H15 L19 8 H29 L33 14 H43 V39 H5 Z"
               />
+              <circle cx="24" cy="26" r="9" />
+              <circle cx="24" cy="26" r="5" />
+            </svg>
 
-              <button onClick={searchOrigin}>
-                경로 검색
-              </button>
+            <div className="ps-live-label">
+              WEB CAMERA
             </div>
 
-            {originName && (
-              <p style={{ fontSize: 13, color: '#c6b48f' }}>
-                출발: {originName} → 도착: {selected.name}
-              </p>
-            )}
+            <h3>실시간 카메라 촬영</h3>
 
-            {routeLoading && (
-              <div className="ps-spot-notice">
-                자동차 이동 경로를 계산하고 있습니다.
-              </div>
-            )}
+            <p>
+              Photo Shoot 안에서 카메라 화면을
+              확인하고 직접 사진을 촬영합니다.
+            </p>
 
-            {routeError && (
-              <div className="ps-spot-notice">
-                {routeError}
-              </div>
-            )}
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={() => void startCamera()}
+            >
+              카메라 실행 →
+            </button>
+          </article>
 
-            {selectedRoute && (
-              <>
-                <div className="ps-route-metrics">
-                  <div>
-                    <small>예상 자동차 이동 시간</small>
-                    <strong>
-                      {formatDuration(selectedRoute.duration)}
-                    </strong>
-                  </div>
+          <article className="ps-live-card">
+            <svg
+              className="ps-live-icon"
+              width="48"
+              height="48"
+              viewBox="0 0 48 48"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <circle cx="24" cy="24" r="20" />
+              <circle cx="24" cy="24" r="9" />
+              <path
+                d="M24 4 L33 21 M41 14 L22 15 M41 34 L15 24 M24 44 L15 24 M7 34 L26 33 M7 14 L33 21"
+              />
+            </svg>
 
-                  <div>
-                    <small>이동 거리</small>
-                    <strong>
-                      {(selectedRoute.distance / 1000).toFixed(1)}
-                      {' '}km
-                    </strong>
-                  </div>
-                </div>
+            <div className="ps-live-label">
+              VIRTUAL PRACTICE
+            </div>
 
-                <div className="ps-spots-tabs">
-                  {routes.map((route, index) => (
-                    <button
-                      key={index}
-                      className={
-                        routeIndex === index ? 'ps-active' : ''
-                      }
-                      onClick={() => setRouteIndex(index)}
-                    >
-                      {index === 0
-                        ? '추천 경로'
-                        : `대체 경로 ${index}`}
-                      {' · '}
-                      {formatDuration(route.duration)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+            <h3>가상 촬영 연습</h3>
 
-            <div
-              ref={mapRef}
-              className="ps-spot-map"
+            <p>
+              다양한 장소를 탐색하고 조리개,
+              셔터스피드, ISO 등의 촬영 설정을
+              연습합니다.
+            </p>
+
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={() => {
+                closeCamera()
+                onMove('practice')
+              }}
+            >
+              가상 촬영으로 이동 →
+            </button>
+          </article>
+
+        </div>
+      )}
+
+      {active && (
+        <section className="ps-live-viewer">
+
+          <div className="ps-live-topbar">
+            <div className="ps-live-label">
+              LIVE VIEW
+              {' · '}
+              {facing === 'environment'
+                ? '후면 카메라'
+                : '전면 카메라'}
+            </div>
+
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={closeCamera}
+            >
+              ✕ 카메라 종료
+            </button>
+          </div>
+
+          <div className="ps-live-screen">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
             />
 
-            {mapError && (
-              <div className="ps-spot-notice">
-                {mapError}
+            {loading && (
+              <div className="ps-live-loading">
+                카메라 연결 중...
               </div>
             )}
 
-            <p style={{
-              color: '#9f9685',
-              fontSize: 11,
-              marginTop: 10,
-            }}>
-              경로 제공: OSRM / OpenStreetMap.
-              실시간 교통 상황은 반영되지 않습니다.
-            </p>
+            {grid && (
+              <div className="ps-live-grid">
+                <span style={{
+                  left: '33.333%',
+                  top: 0,
+                  bottom: 0,
+                  width: 1,
+                }} />
 
-            <div className="ps-spots-tabs">
-              <a
-                href={
-                  `https://map.kakao.com/link/to/${encodeURIComponent(selected.name)},${selected.lat},${selected.lon}`
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                카카오맵 길찾기 열기 ↗
-              </a>
-            </div>
+                <span style={{
+                  left: '66.666%',
+                  top: 0,
+                  bottom: 0,
+                  width: 1,
+                }} />
+
+                <span style={{
+                  top: '33.333%',
+                  left: 0,
+                  right: 0,
+                  height: 1,
+                }} />
+
+                <span style={{
+                  top: '66.666%',
+                  left: 0,
+                  right: 0,
+                  height: 1,
+                }} />
+              </div>
+            )}
+
+            <div className="ps-live-focus" />
           </div>
 
-          <div className="ps-detail-section">
-            <h3>촬영 후기 및 관련 웹사이트</h3>
+          <div className="ps-live-controls">
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={() => setGrid(!grid)}
+            >
+              격자선 {grid ? 'ON' : 'OFF'}
+            </button>
 
-            <div className="ps-spot-links">
-              <a
-                href={`https://search.naver.com/search.naver?where=blog&query=${encodeURIComponent(selected.name + ' 사진 촬영 명소')}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                네이버 블로그 촬영 후기 ↗
-              </a>
+            <button
+              type="button"
+              className="ps-live-shutter"
+              onClick={capturePhoto}
+              disabled={loading}
+              aria-label="사진 촬영"
+            >
+              <span />
+            </button>
 
-              <a
-                href={`https://www.google.com/search?q=${encodeURIComponent(selected.name + ' 사진 촬영 명소')}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Google 촬영 정보 검색 ↗
-              </a>
-
-              <a
-                href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(selected.name + ' 풍경 사진')}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                촬영 사진 참고하기 ↗
-              </a>
-
-              <a
-                href={`https://search.daum.net/search?q=${encodeURIComponent(selected.name + ' 출사지')}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                다음 출사지 정보 ↗
-              </a>
-            </div>
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={switchCamera}
+              disabled={loading}
+            >
+              ↻ 카메라 전환
+            </button>
           </div>
 
-          <div className="ps-detail-section">
-            <h3>추천 촬영 설정</h3>
-
-            <p style={{
-              fontSize: 13,
-              color: '#c5b89d',
-              lineHeight: 1.9,
-            }}>
-              {selected.category === '야경'
-                ? '삼각대를 사용할 경우 F8 · ISO 100부터 시작하고, 현장 밝기에 맞게 셔터스피드를 조절하세요.'
-                : selected.category === '인물'
-                ? 'F2.8 · 1/250초 · ISO 100부터 시작하고, 피사체와 배경의 거리를 조절하세요.'
-                : 'F8 · ISO 100부터 시작하고, 빛의 방향과 현장 밝기에 맞춰 셔터스피드를 조절하세요.'}
-            </p>
-          </div>
-        </>
+        </section>
       )}
-    </section>
+
+      {photo && (
+        <section className="ps-live-viewer">
+
+          <div className="ps-live-topbar">
+            <div className="ps-live-label">
+              CAPTURED PHOTO
+            </div>
+
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={() => updatePhoto('')}
+            >
+              ← 촬영 메뉴
+            </button>
+          </div>
+
+          <img
+            className="ps-live-photo"
+            src={photo}
+            alt="촬영한 사진"
+          />
+
+          <div className="ps-live-controls">
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={openNativeCamera}
+            >
+              기본 카메라로 다시 촬영
+            </button>
+
+            <button
+              type="button"
+              className="ps-live-btn"
+              onClick={() => void startCamera()}
+            >
+              웹 카메라로 다시 촬영
+            </button>
+
+            <button
+              type="button"
+              className="ps-live-btn ps-live-primary"
+              onClick={downloadPhoto}
+            >
+              ↓ 사진 저장
+            </button>
+          </div>
+
+        </section>
+      )}
+
+      <div className="ps-live-note">
+        <div className="ps-live-label">
+          CAMERA INFORMATION
+        </div>
+
+        <p>
+          모바일에서는 기본 카메라 촬영을,
+          PC에서는 실시간 웹 카메라 촬영을
+          추천합니다.
+        </p>
+
+        <p>
+          카메라 사용 시 브라우저의 접근 권한을
+          허용해 주세요. 촬영한 사진은 외부 서버로
+          전송하지 않습니다.
+        </p>
+      </div>
+
+    </div>
   )
 }
 
-export default SpotsPage
-
+export default ShootPage
