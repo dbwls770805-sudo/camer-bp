@@ -353,13 +353,28 @@ export default function Dashboard() {
   };
 
   const majorRegions = [
-    { name: '서울', lat: 37.5665, lon: 126.9780, image: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=700&q=82' },
-    { name: '부산', lat: 35.1796, lon: 129.0756, image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=82' },
-    { name: '제주', lat: 33.4996, lon: 126.5312, image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=82' },
-    { name: '강릉', lat: 37.7519, lon: 128.8761, image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=82' },
-    { name: '속초', lat: 38.2070, lon: 128.5918, image: 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=700&q=82' },
-    { name: '전주', lat: 35.8242, lon: 127.1480, image: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=700&q=82' },
-    { name: '대구', lat: 35.8714, lon: 128.6014, image: 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=700&q=82' },
+    { name: '서울 종로구', lat: 37.5735, lon: 126.9790, query: 'Gyeongbokgung Palace Seoul Korea' },
+    { name: '서울 마포구', lat: 37.5665, lon: 126.9018, query: 'Han River Seoul Korea' },
+    { name: '서울 강남구', lat: 37.4979, lon: 127.0276, query: 'Gangnam Seoul Korea skyline' },
+    { name: '부산 해운대구', lat: 35.1631, lon: 129.1635, query: 'Haeundae Beach Busan Korea' },
+    { name: '부산 영도구', lat: 35.0786, lon: 129.0646, query: 'Yeongdo Busan Korea sunset' },
+    { name: '제주 제주시', lat: 33.4996, lon: 126.5312, query: 'Jeju Island Hallasan Korea' },
+    { name: '서귀포시', lat: 33.2541, lon: 126.5600, query: 'Seongsan Ilchulbong Jeju Korea' },
+    { name: '강릉시', lat: 37.7520, lon: 128.8760, query: 'Gyeongpo Lake Gangneung Korea' },
+    { name: '속초시', lat: 38.2070, lon: 128.5918, query: 'Seoraksan Sokcho Korea' },
+    { name: '전주시', lat: 35.8242, lon: 127.1480, query: 'Jeonju Hanok Village Korea' },
+    { name: '대구 중구', lat: 35.8714, lon: 128.6014, query: 'Daegu Duryu Park Korea' },
+    { name: '대전 유성구', lat: 36.3518, lon: 127.3910, query: 'Expo Bridge Daejeon Korea' },
+    { name: '광주 동구', lat: 35.1463, lon: 126.9234, query: 'Mudeungsan Gwangju Korea' },
+    { name: '울산 중구', lat: 35.5387, lon: 129.3114, query: 'Daewangam Park Ulsan Korea' },
+    { name: '인천 중구', lat: 37.4738, lon: 126.6213, query: 'Incheon Chinatown Korea' },
+    { name: '춘천시', lat: 37.8813, lon: 127.7298, query: 'Soyang Lake Chuncheon Korea' },
+    { name: '여수시', lat: 34.7604, lon: 127.6622, query: 'Yeosu Ocean Night Korea' },
+    { name: '경주시', lat: 35.8562, lon: 129.2247, query: 'Gyeongju Bulguksa Korea' },
+    { name: '포항시', lat: 36.0190, lon: 129.3435, query: 'Homigot Sunrise Square Korea' },
+    { name: '안동시', lat: 36.5684, lon: 128.7294, query: 'Hahoe Folk Village Korea' },
+    { name: '통영시', lat: 34.8544, lon: 128.4331, query: 'Tongyeong Hallyeo Sea Korea' },
+    { name: '수원시', lat: 37.2636, lon: 127.0286, query: 'Hwaseong Fortress Suwon Korea' },
   ];
 
   const loadNationRanking = async () => {
