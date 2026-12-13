@@ -1,0 +1,191 @@
+import { useMemo, useState, type CSSProperties } from 'react';
+
+type SectionId = 'discover' | 'compare' | 'learn' | 'gear';
+
+type Camera = {
+  id: number;
+  brand: string;
+  name: string;
+  type: string;
+  price: number;
+  mp: string;
+  weight: string;
+  image: string;
+  score: number;
+  accent: string;
+};
+
+type GearItem = {
+  name: string;
+  kind: string;
+  price: number;
+};
+
+const cameras: Camera[] = [
+  { id: 1, brand: 'SONY', name: 'α7 IV', type: '풀프레임 미러리스', price: 2799000, mp: '33MP', weight: '658g', image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=85', score: 98, accent: '#ff6a3d' },
+  { id: 2, brand: 'FUJIFILM', name: 'X-T5', type: 'APS-C 미러리스', price: 2499000, mp: '40MP', weight: '557g', image: 'https://images.unsplash.com/photo-1452780212940-6f5c0d14d848?auto=format&fit=crop&w=900&q=85', score: 94, accent: '#d9ff45' },
+  { id: 3, brand: 'CANON', name: 'EOS R6 Mark II', type: '풀프레임 미러리스', price: 2649000, mp: '24MP', weight: '670g', image: 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=900&q=85', score: 96, accent: '#aeb9ff' },
+  { id: 4, brand: 'NIKON', name: 'Z fc', type: 'APS-C 미러리스', price: 1199000, mp: '20MP', weight: '445g', image: 'https://images.unsplash.com/photo-1495121553079-4c61bcce1894?auto=format&fit=crop&w=900&q=85', score: 88, accent: '#ffc49b' },
+];
+
+function getSavedIds(): number[] {
+  try { return JSON.parse(localStorage.getItem('photoshoot-saved') || '[]'); }
+  catch { return []; }
+}
+
+function getGear(): GearItem[] {
+  try {
+    const stored = localStorage.getItem('photoshoot-gear');
+    return stored ? JSON.parse(stored) : [{ name: 'Sony α7 IV', kind: '카메라', price: 2799000 }];
+  } catch { return [{ name: 'Sony α7 IV', kind: '카메라', price: 2799000 }]; }
+}
+
+function App() {
+  const [active, setActive] = useState<SectionId>('discover');
+  const [query, setQuery] = useState('');
+  const [budget, setBudget] = useState(2600000);
+  const [purpose, setPurpose] = useState('일반 촬영');
+  const [saved, setSaved] = useState<number[]>(getSavedIds);
+  const [gear, setGear] = useState<GearItem[]>(getGear);
+  const [iso, setIso] = useState(400);
+  const [aperture, setAperture] = useState(4);
+  const [shutter, setShutter] = useState(250);
+
+  const filtered = useMemo(() => cameras.filter((camera) => {
+    const matchesQuery = `${camera.brand} ${camera.name} ${camera.type}`.toLowerCase().includes(query.toLowerCase());
+    return matchesQuery && camera.price <= budget;
+  }), [query, budget]);
+
+  const toggleSaved = (id: number) => {
+    const next = saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id];
+    setSaved(next);
+    localStorage.setItem('photoshoot-saved', JSON.stringify(next));
+  };
+
+  const addGear = (camera: Camera) => {
+    if (gear.some((item) => item.name === camera.name)) return;
+    const next = [...gear, { name: camera.name, kind: '카메라', price: camera.price }];
+    setGear(next);
+    localStorage.setItem('photoshoot-gear', JSON.stringify(next));
+  };
+
+  const removeGear = (index: number) => {
+    const next = gear.filter((_, itemIndex) => itemIndex !== index);
+    setGear(next);
+    localStorage.setItem('photoshoot-gear', JSON.stringify(next));
+  };
+
+  const navItems: [SectionId, string][] = [['discover', '탐색'], ['compare', '비교'], ['learn', '시뮬레이션'], ['gear', '내 장비']];
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <button className="brand" onClick={() => setActive('discover')} aria-label="Photo Shoot 홈">
+          <span className="brand-mark">P</span><span>PHOTO<br/>SHOOT</span>
+        </button>
+        <nav>
+          {navItems.map(([id, label]) => (
+            <button key={id} className={active === id ? 'nav-item active' : 'nav-item'} onClick={() => setActive(id)}>
+              <span className="nav-dot"></span>{label}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-foot"><span>2026 EDITION</span><strong>FRAME<br/>NO. 028</strong></div>
+      </aside>
+
+      <main>
+        <header className="topbar">
+          <div>
+            <p className="eyebrow">Camera companion</p>
+            <h1>{active === 'discover' ? '나에게 맞는 카메라' : active === 'compare' ? '카메라 비교' : active === 'learn' ? '촬영 시뮬레이션' : '내 장비 보관함'}</h1>
+          </div>
+          <div className="top-actions"><button className="circle-button" aria-label="알림">◌</button><button className="profile"><span>김</span></button></div>
+        </header>
+
+        {active === 'discover' && (
+          <>
+            <section className="filter-panel">
+              <label className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="카메라 또는 브랜드 검색" /></label>
+              <label className="select-box">예산
+                <select value={budget} onChange={(e) => setBudget(Number(e.target.value))}>
+                  <option value={1000000}>100만원 이하</option><option value={2000000}>200만원 이하</option><option value={2600000}>260만원 이하</option><option value={5000000}>제한 없음</option>
+                </select>
+              </label>
+              <label className="select-box">촬영 목적
+                <select value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+                  <option>일반 촬영</option><option>풍경</option><option>인물</option><option>야간 촬영</option><option>브이로그</option>
+                </select>
+              </label>
+            </section>
+
+            <section className="recommendation">
+              <div className="section-heading"><div><p>CURATED FOR YOU</p><h2>추천 장비</h2></div><span>{filtered.length} RESULTS</span></div>
+              <div className="camera-grid">
+                {filtered.map((camera, index) => (
+                  <article className="camera-card" key={camera.id}>
+                    <div className="camera-photo" style={{ '--accent': camera.accent } as CSSProperties}>
+                      <span className="rank">0{index + 1}</span>
+                      <button className={saved.includes(camera.id) ? 'save-button saved' : 'save-button'} onClick={() => toggleSaved(camera.id)} aria-label="관심 장비 저장">{saved.includes(camera.id) ? '♥' : '♡'}</button>
+                      <img src={camera.image} alt={`${camera.brand} ${camera.name}`} />
+                      <span className="match-score">{camera.score}% MATCH</span>
+                    </div>
+                    <div className="camera-info">
+                      <p>{camera.brand} · {camera.type}</p><h3>{camera.name}</h3>
+                      <div className="specs"><span>{camera.mp}</span><span>{camera.weight}</span><span>{purpose}</span></div>
+                      <div className="card-foot"><strong>{camera.price.toLocaleString()}원</strong><button onClick={() => addGear(camera)}>장비 담기</button></div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              {filtered.length === 0 && <div className="empty-state"><strong>조건에 맞는 카메라가 없습니다.</strong><p>예산 범위를 넓혀 다시 검색해 보세요.</p></div>}
+            </section>
+          </>
+        )}
+
+        {active === 'compare' && (
+          <section className="workspace">
+            <div className="section-heading"><div><p>SPECIFICATION</p><h2>모델 사양 비교</h2></div></div>
+            <div className="compare-table-wrap"><table className="compare-table">
+              <thead><tr><th>항목</th>{cameras.slice(0, 3).map((camera) => <th key={camera.id}><span>{camera.brand}</span><strong>{camera.name}</strong></th>)}</tr></thead>
+              <tbody>
+                <tr><td>가격</td>{cameras.slice(0, 3).map((camera) => <td key={camera.id}>{camera.price.toLocaleString()}원</td>)}</tr>
+                <tr><td>화소수</td>{cameras.slice(0, 3).map((camera) => <td key={camera.id}>{camera.mp}</td>)}</tr>
+                <tr><td>무게</td>{cameras.slice(0, 3).map((camera) => <td key={camera.id}>{camera.weight}</td>)}</tr>
+                <tr><td>센서</td>{cameras.slice(0, 3).map((camera) => <td key={camera.id}>{camera.type}</td>)}</tr>
+              </tbody>
+            </table></div>
+          </section>
+        )}
+
+        {active === 'learn' && (
+          <section className="workspace simulator">
+            <div className="section-heading"><div><p>LIGHT &amp; EXPOSURE</p><h2>노출 시뮬레이터</h2></div></div>
+            <div className="simulator-grid">
+              <div className="simulator-preview"><div className="preview-sun"></div><div className="preview-land"></div><div className="preview-readout"><span>f/{aperture}</span><span>{iso} ISO</span><span>1/{shutter}</span></div></div>
+              <div className="controls">
+                <label><div><span>조리개</span><strong>f/{aperture}</strong></div><input type="range" min="1.4" max="16" step="0.1" value={aperture} onChange={(e) => setAperture(Number(e.target.value))} /></label>
+                <label><div><span>ISO 감도</span><strong>{iso}</strong></div><input type="range" min="100" max="6400" step="100" value={iso} onChange={(e) => setIso(Number(e.target.value))} /></label>
+                <label><div><span>셔터스피드</span><strong>1/{shutter}</strong></div><input type="range" min="30" max="2000" step="10" value={shutter} onChange={(e) => setShutter(Number(e.target.value))} /></label>
+                <div className="depth-card"><span>예상 피사계 심도</span><strong>{aperture <= 2.8 ? '얕음 · 배경 흐림' : aperture <= 5.6 ? '보통 · 인물 촬영' : '깊음 · 풍경 촬영'}</strong></div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {active === 'gear' && (
+          <section className="workspace">
+            <div className="section-heading"><div><p>MY COLLECTION</p><h2>내 장비 보관함</h2></div><span>{gear.length} ITEMS</span></div>
+            <div className="gear-summary"><div><small>총 장비 구매액</small><strong>{gear.reduce((sum, item) => sum + item.price, 0).toLocaleString()}원</strong></div><div><small>보유 장비</small><strong>{gear.length}개</strong></div></div>
+            <div className="gear-list">
+              {gear.map((item, index) => (
+                <article key={`${item.name}-${index}`} className="gear-item"><span className="gear-number">0{index + 1}</span><div><small>{item.kind}</small><h3>{item.name}</h3></div><strong>{item.price.toLocaleString()}원</strong><button onClick={() => removeGear(index)}>삭제</button></article>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default App;
