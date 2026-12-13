@@ -381,37 +381,78 @@ export default function Dashboard() {
     setRankLoading(true);
     const results = await Promise.all(majorRegions.map(async (region) => {
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${region.lat}&longitude=${region.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,cloud_cover_mean,wind_speed_10m_max,weather_code&timezone=auto&forecast_days=7`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${region.lat}&longitude=${region.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,cloud_cover_mean,wind_speed_10m_max,weather_code,relative_humidity_2m_mean,sunrise,sunset&timezone=auto&forecast_days=7`;
         const res = await fetch(url);
         if (!res.ok) return null;
         const data = await res.json();
         const index = forecastDay;
         const temp = data.daily?.temperature_2m_max?.[index];
-        const precip = data.daily?.precipitation_probability_max?.[index] ?? 100;
-        const cloud = data.daily?.cloud_cover_mean?.[index] ?? 100;
-        const wind = data.daily?.wind_speed_10m_max?.[index] ?? 30;
-        const code = data.daily?.weather_code?.[index] ?? 99;
-        if (![temp, precip, cloud, wind].every((value) => typeof value === 'number') || code >= 61) return null;
-        const badWeather = precip > 70 || cloud > 90 || wind > 12;
-        let score = badWeather ? 20 : 100;
-        if (!badWeather) {
-          score -= precip * .35;
-          score -= Math.max(0, cloud - 20) * .25;
-          score -= Math.max(0, wind - 3) * 2;
-          if (temp < 5 || temp > 32) score -= 15;
-          if (rankType === '일출' || rankType === '일몰') score += cloud < 50 ? 8 : -8;
-          if (rankType === '야경' || rankType === '별') score += cloud < 30 && precip < 20 ? 12 : -12;
-        }
+        const precip = data.daily?.precipitation_probability_max?.[index];
+        const cloud = data.daily?.cloud_cover_mean?.[index];
+        const windKmh = data.daily?.wind_speed_10m_max?.[index];
+        const humidity = data.daily?.relative_humidity_2m_mean?.[index] ?? 60;
+        const code = data.daily?.weather_code?.[index];
+        if (![temp, precip, cloud, windKmh, code].every((value) => typeof value === 'number')) return null;
+
+        const wind = windKmh / 3.6;
+        const categoryPenalty = rankType === '야경' || rankType === '별'
+          ? cloud * .75 + precip * .55
+          : rankType === '일출' || rankType === '일몰'
+            ? cloud * .45 + precip * .5
+            : cloud * .25 + precip * .35 + wind * 2;
+        let score = 100 - categoryPenalty;
+        if (rankType === '인물') score -= humidity > 75 ? 8 : 0;
+        if (temp < 5 || temp > 32) score -= 12;
+        if (code >= 61) score = 15;
+        if (precip >= 70 || wind >= 12) score = Math.min(score, 35);
         score = Math.max(0, Math.min(100, Math.round(score)));
-        const reason = badWeather ? '야외 촬영 부적합 · 강수·구름·풍속 주의' : rankType === '별' ? '맑은 하늘과 낮은 강수확률' : '낮은 강수확률과 안정적인 풍속';
-        const sunrise = data.daily?.sunrise?.[index] ? String(data.daily.sunrise[index]).slice(11) : '--:--';
-        const sunset = data.daily?.sunset?.[index] ? String(data.daily.sunset[index]).slice(11) : '--:--';
-        const bestTime = rankType === '일출' ? sunrise : rankType === '일몰' ? sunset : '오후 1시';
-        const settings = `F/2.8 · 1/125 · ISO ${Math.round(100 + Math.random() * 400)}`;
-        return { name: region.name, lat: region.lat, lon: region.lon, image: region.image, temp, cloud, precip, wind, humidity: 60, score, reason, bestTime, settings };
+
+        let bestTime = '오전 10:00–오후 3:00';
+        let settings = 'F/8 · 1/125 · ISO 100 · 24–35mm';
+        if (rankType === '인물') {
+          bestTime = '오전 9:00–오전 11:00';
+          settings = 'F/2.8 · 1/250 · ISO 100 · 85mm';
+        } else if (rankType === '일출') {
+          bestTime = String(data.daily?.sunrise?.[index] || '').slice(11, 16) || '일출 전후';
+          settings = 'F/8 · 1/125 · ISO 100 · 16–24mm';
+        } else if (rankType === '일몰') {
+          bestTime = String(data.daily?.sunset?.[index] || '').slice(11, 16) || '일몰 전후';
+          settings = 'F/5.6 · 1/250 · ISO 200 · 24–70mm';
+        } else if (rankType === '야경') {
+          bestTime = '일몰 후 30분 이후';
+          settings = 'F/2.8 · 10초 · ISO 800 · 24mm';
+        } else if (rankType === '별') {
+          bestTime = '일몰 후 자정 전후';
+          settings = 'F/2.0 · 15초 · ISO 1600 · 14–20mm';
+        }
+
+        const reason = code >= 61 || precip >= 70
+          ? '야외 촬영 부적합 · 강수 가능성 주의'
+          : rankType === '야경' || rankType === '별'
+            ? (cloud < 35 ? '맑은 하늘과 낮은 구름량' : '구름이 많아 야간 촬영은 주의')
+            : '낮은 강수확률과 안정적인 촬영 조건';
+
+        let image = '';
+        try {
+          const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(region.query)}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
+          const imageRes = await fetch(commonsUrl);
+          if (imageRes.ok) {
+            const imageData = await imageRes.json();
+            const pages = Object.values(imageData.query?.pages || {}) as any[];
+            const suitablePage = pages.find((page) => /\.(jpg|jpeg|png)$/i.test(page.title || '') && page.imageinfo?.[0]?.thumburl);
+            image = suitablePage?.imageinfo?.[0]?.thumburl || '';
+          }
+        } catch {}
+
+        return { name: region.name, lat: region.lat, lon: region.lon, image, temp: Math.round(temp), cloud: Math.round(cloud), precip: Math.round(precip), wind: Math.round(wind * 10) / 10, humidity: Math.round(humidity), score, reason, bestTime, settings };
       } catch { return null; }
     }));
-    setNationRanking(results.filter((item): item is NonNullable<typeof item> => Boolean(item)).sort((a, b) => b.score - a.score));
+
+    const ranked = results
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+    setNationRanking(ranked);
     setRankLoading(false);
   };
 
