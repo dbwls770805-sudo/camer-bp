@@ -11,11 +11,16 @@ type Photo = { id: string; src: string; title: string; date: string; settings: s
 
 type Weather = {
   temp: number;
+  apparent: number;
   cloud: number;
+  precip: number;
   wind: number;
   humidity: number;
   code: number;
   city: string;
+  sunrise: string;
+  sunset: string;
+  daily: Array<{ date: string; tempMax: number; tempMin: number; precip: number; cloud: number; wind: number; code: number }>;
 };
 
 const weatherCodeLabel = (code: number) => {
