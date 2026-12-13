@@ -1,0 +1,5 @@
+import PlaceholderPage from '../components/PlaceholderPage'
+import type { MenuId } from '../App'
+
+function PracticePage({ onMove }: { onMove: (menu: MenuId) => void }) { return <PlaceholderPage menu="practice" onMove={onMove} /> }
+export default PracticePage
