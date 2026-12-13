@@ -19,6 +19,8 @@ import LearningPage from './pages/LearningPage.tsx'
 import GearPage from './pages/GearPage.tsx'
 import SettingsPage from './pages/SettingsPage.tsx'
 import './index.css'
+import './index.css'
+import './PageThemes.css'
 
 export type MenuId =
   | 'dashboard'
