@@ -130,6 +130,13 @@ export default function Dashboard() {
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [practicePos, setPracticePos] = useState({ lat: 37.5446, lon: 127.037, heading: 0, zoom: 1, scene: 0 });
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [regionQuery, setRegionQuery] = useState('');
+  const [regionMessage, setRegionMessage] = useState('');
+  const [rankType, setRankType] = useState<'풍경' | '인물' | '일출' | '일몰' | '야경' | '별'>('풍경');
+  const [forecastDay, setForecastDay] = useState(0);
+  const [nationRanking, setNationRanking] = useState<Array<{ name: string; lat: number; lon: number; image: string; temp: number; cloud: number; precip: number; wind: number; score: number; reason: string }>>([]);
+  const [rankLoading, setRankLoading] = useState(false);
 
   useEffect(() => {
     if (!navigator.geolocation) return;
