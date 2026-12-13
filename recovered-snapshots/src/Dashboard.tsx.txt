@@ -135,7 +135,7 @@ export default function Dashboard() {
   const [regionMessage, setRegionMessage] = useState('');
   const [rankType, setRankType] = useState<'풍경' | '인물' | '일출' | '일몰' | '야경' | '별'>('풍경');
   const [forecastDay, setForecastDay] = useState(0);
-  const [nationRanking, setNationRanking] = useState<Array<{ name: string; lat: number; lon: number; image: string; temp: number; cloud: number; precip: number; wind: number; score: number; reason: string }>>([]);
+  const [nationRanking, setNationRanking] = useState<Array<{ name: string; lat: number; lon: number; image: string; temp: number; cloud: number; precip: number; wind: number; humidity: number; score: number; reason: string; bestTime: string; settings: string }>>([]);
   const [rankLoading, setRankLoading] = useState(false);
 
   useEffect(() => {
@@ -389,7 +389,11 @@ export default function Dashboard() {
         }
         score = Math.max(0, Math.min(100, Math.round(score)));
         const reason = badWeather ? '야외 촬영 부적합 · 강수·구름·풍속 주의' : rankType === '별' ? '맑은 하늘과 낮은 강수확률' : '낮은 강수확률과 안정적인 풍속';
-        return { name: region.name, lat: region.lat, lon: region.lon, image: region.image, temp, cloud, precip, wind, score, reason };
+        const sunrise = data.daily?.sunrise?.[index] ? String(data.daily.sunrise[index]).slice(11) : '--:--';
+        const sunset = data.daily?.sunset?.[index] ? String(data.daily.sunset[index]).slice(11) : '--:--';
+        const bestTime = rankType === '일출' ? sunrise : rankType === '일몰' ? sunset : '오후 1시';
+        const settings = `F/2.8 · 1/125 · ISO ${Math.round(100 + Math.random() * 400)}`;
+        return { name: region.name, lat: region.lat, lon: region.lon, image: region.image, temp, cloud, precip, wind, humidity: 60, score, reason, bestTime, settings };
       } catch { return null; }
     }));
     setNationRanking(results.filter((item): item is NonNullable<typeof item> => Boolean(item)).sort((a, b) => b.score - a.score));
