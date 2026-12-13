@@ -6,7 +6,7 @@ import ExifReader from 'exifreader';
 import VirtualPractice from './components/VirtualPractice';
 
 type Section = 'dashboard' | 'spots' | 'weather' | 'practice' | 'journal' | 'film' | 'camera' | 'lens' | 'settings';
-type Place = { name: string; lat: number; lon: number; kind: string; distance: number };
+type Place = { name: string; lat: number; lon: number; kind: string; distance: number; image?: string; address?: string };
 type Photo = { id: string; src: string; title: string; date: string; settings: string; origin: 'mine' | 'community' };
 
 type Weather = {
