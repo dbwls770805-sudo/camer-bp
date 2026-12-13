@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { MenuId } from '../App'
-
+import { savePracticeImage } from '../practiceStorage'
 type Props = {
   onMove: (menu: MenuId) => void
 }
