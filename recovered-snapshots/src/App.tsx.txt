@@ -132,8 +132,8 @@ function App() {
         )}
 
         {active === 'shoot' && (
-          <ShootPage onMove={moveTo} />
-        )}
+  <ShootPage onMove={moveTo} />
+)}
 
         {active === 'practice' && (
           <PracticePage onCapture={addPracticeRecord} />
