@@ -242,6 +242,12 @@ export default function Dashboard() {
     setLoadingCatalog(false);
   };
 
+  useEffect(() => {
+    if (section === 'camera' || section === 'lens' || section === 'film') {
+      searchCatalog(catalogKey);
+    }
+  }, [section]);
+
   const suitable = weather ? weather.cloud <= 45 && weather.wind < 8 && weather.temp >= 10 && weather.temp <= 28 : false;
   const nav: [Section, string, string][] = [
     ['dashboard', '◉', '대시보드'], ['spots', '⌖', '명소 탐색'], ['practice', '◎', '가상 연습'], ['weather', '☀', '날씨 촬영'], ['journal', '▧', '최근 촬영'],
