@@ -420,9 +420,18 @@ export default function Dashboard() {
         )}
 
         {section === 'weather' && (
-          <section className="content-section"><div className="weather-hero"><div><span>Open-Meteo 실시간 데이터</span><h2>{weather?.temp ?? 22}°C <small>{weather ? weatherCodeLabel(weather.code) : '불러오는 중'}</small></h2><p>{location.city}</p></div><div className="weather-score"><strong>{weather ? Math.round(100 - weather.cloud * 0.45 - weather.wind * 3) : 88}</strong><span>촬영 적합도</span></div></div>
-            <div className="weather-cards">{[['구름량', weather?.cloud ?? 18, '%'], ['풍속', weather?.wind ?? 2.9, 'm/s'], ['습도', weather?.humidity ?? 48, '%']].map(([label, value, unit]) => <article key={String(label)}><span>{label}</span><strong>{value}{unit}</strong></article>)}</div>
-            <div className="forecast-callout"><b>{suitable ? '지금 촬영하기 좋은 날씨입니다' : '실내 촬영 또는 장비 보호를 권장합니다'}</b><p>온도, 구름량과 풍속을 기반으로 한 실시간 추천입니다.</p><button onClick={openCamera}>카메라 켜기</button></div>
+          <section className="content-section">
+            <div className="weather-region-search"><input value={regionQuery} onChange={(event) => setRegionQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && searchRegion()} placeholder="시·군·구 검색 예: 강릉, 전주시, 해운대구"/><button onClick={searchRegion}>지역 검색</button><span>{regionMessage}</span></div>
+            {weatherError ? <div className="api-error">날씨 API 조회 실패: {weatherError}</div> : <>
+              <div className="weather-hero"><div><span>Open-Meteo 실시간 데이터</span><h2>{weather?.temp ?? '--'}°C <small>{weather ? weatherCodeLabel(weather.code) : '데이터 없음'}</small></h2><p>{weather?.city || location.city} · 체감 {weather?.apparent ?? '--'}°C</p></div><div className="weather-score"><strong>{weather ? Math.round(100 - weather.cloud * .35 - weather.wind * 2 - weather.precip * .45) : 0}</strong><span>촬영 적합도</span></div></div>
+              <div className="weather-cards"><article><span>강수확률</span><strong>{weather?.precip ?? '--'}%</strong></article><article><span>구름량</span><strong>{weather?.cloud ?? '--'}%</strong></article><article><span>풍속</span><strong>{weather?.wind ?? '--'}m/s</strong></article><article><span>습도</span><strong>{weather?.humidity ?? '--'}%</strong></article><article><span>일출</span><strong>{weather?.sunrise ?? '--:--'}</strong></article><article><span>일몰</span><strong>{weather?.sunset ?? '--:--'}</strong></article></div>
+              <div className="forecast-callout"><b>{suitable ? '지금 촬영하기 좋은 날씨입니다' : '야외 촬영에 적합하지 않거나 조건 확인이 필요합니다'}</b><p>{suitable ? '흐림이 적당하고 바람과 강수가 낮아 풍경·인물 촬영에 적합합니다.' : '강수확률, 구름량 또는 풍속을 확인하고 실내 촬영 또는 장비 보호를 권장합니다.'}</p><button onClick={() => setSection('practice')}>가상 촬영 연습</button></div>
+            </>}
+
+            <div className="weather-rank-header"><div><span>NATIONWIDE WEATHER RANKING</span><h2>사진 찍기 좋은 지역</h2></div><div className="rank-controls">{(['풍경','인물','일출','일몰','야경','별'] as const).map((type) => <button key={type} className={rankType === type ? 'active' : ''} onClick={() => setRankType(type)}>{type}</button>)}</div></div>
+            <div className="forecast-tabs">{['오늘','내일','모레','4일','5일','6일','7일'].map((label, index) => <button key={label} className={forecastDay === index ? 'active' : ''} onClick={() => setForecastDay(index)}>{label}</button>)}</div>
+            {rankLoading ? <div className="ranking-state">실제 지역 날씨를 조회하는 중입니다</div> : <div className="nation-ranking">{nationRanking.map((item, index) => <button key={item.name} className="rank-card" onClick={() => { setLocation({ lat: item.lat, lon: item.lon, city: item.name }); setRegionQuery(item.name); setRegionMessage(`${item.name} 지역을 선택했습니다`); }}><span className="rank-number">{index + 1}</span><img src={item.image} alt=""/><div><small>{item.name}</small><strong>{item.temp}°C · 강수 {item.precip}%</strong><span>{item.reason}</span></div><b>{item.score}점</b></button>)}</div>}
+            {!rankLoading && nationRanking.length === 0 && <div className="ranking-state">조회에 성공한 지역이 없어 순위를 표시할 수 없습니다.</div>}
           </section>
         )}
 
