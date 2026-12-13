@@ -54,6 +54,18 @@ const titles: Record<MenuId, { eyebrow: string; title: string }> = {
 function App() {
   const [active, setActive] = useState<MenuId>('dashboard')
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [practiceRecords, setPracticeRecords] = useState<PracticeRecord[]>(() => {
+    try { return JSON.parse(localStorage.getItem('photoshoot-practice') || '[]') as PracticeRecord[] }
+    catch { return [] }
+  })
+
+  useEffect(() => {
+    localStorage.setItem('photoshoot-practice', JSON.stringify(practiceRecords))
+  }, [practiceRecords])
+
+  const addPracticeRecord = (record: PracticeRecord) => {
+    setPracticeRecords((current) => [record, ...current].slice(0, 30))
+  }
 
   const moveTo = (menu: MenuId) => {
     setActive(menu)
