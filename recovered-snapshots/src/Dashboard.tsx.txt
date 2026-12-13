@@ -191,25 +191,27 @@ export default function Dashboard() {
     canvas.height = video.videoHeight || 720;
     canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
     setShotFlash(true); window.setTimeout(() => setShotFlash(false), 180);
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const src = URL.createObjectURL(blob);
-      const next: Photo = { id: crypto.randomUUID(), src, title: '새로운 촬영', date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: `실시간 촬영 · F/2.8 · 1/500 · ISO ${weather?.cloud && weather.cloud > 60 ? 400 : 100}`, origin: 'mine' };
-      setPhotos((current) => {
-        const updated = [next, ...current].slice(0, 20);
-        return updated;
-      });
-    }, 'image/jpeg', 0.92);
+    const src = canvas.toDataURL('image/jpeg', 0.92);
+    const next: Photo = { id: crypto.randomUUID(), src, title: '새로운 촬영', date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: `실시간 촬영 · F/2.8 · 1/500 · ISO ${weather?.cloud && weather.cloud > 60 ? 400 : 100}`, origin: 'mine' };
+    setPhotos((current) => [next, ...current].slice(0, 20));
   };
 
   const uploadPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    const src = URL.createObjectURL(file);
+    const src = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsDataURL(file);
+    });
     let exifText = '촬영 설정값 직접 입력 필요';
     try {
-      const exif = parseBasicExif(await file.arrayBuffer());
-      if (exif?.iso) exifText = `업로드 사진 · ISO ${exif.iso}`;
+      const tags = await ExifReader.load(file);
+      const iso = tags.ISOSpeedRatings?.description;
+      const aperture = tags.FNumber?.description;
+      const shutter = tags.ExposureTime?.description;
+      const focal = tags.FocalLength?.description;
+      exifText = [aperture ? `F/${aperture}` : '', shutter ? `${shutter}s` : '', iso ? `ISO ${iso}` : '', focal ? `${focal}` : ''].filter(Boolean).join(' · ') || exifText;
     } catch {}
     const next: Photo = { id: crypto.randomUUID(), src, title: file.name.replace(/\.[^.]+$/, ''), date: new Date().toISOString().slice(0, 10).replaceAll('-', '.'), settings: exifText, origin: 'mine' };
     setPhotos((current) => [next, ...current].slice(0, 20));
