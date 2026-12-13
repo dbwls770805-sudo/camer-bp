@@ -1,5 +1,5 @@
 
-
+import EquipmentBudget from './EquipmentBudget'
 import { useState } from 'react'
 import type { MenuId } from '../App'
 
@@ -750,6 +750,7 @@ function SettingsPage(
         새로고침 후에도 유지되며, 브라우저 데이터를
         삭제하면 기록이 사라질 수 있습니다.
       </p>
+         <EquipmentBudget cameraModels={models} />
     </section>
   )
 }
