@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } fro
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import ExifReader from 'exifreader';
+import ExifReader from 'exifr';
 import VirtualPractice from './components/VirtualPractice';
 
 type Section = 'dashboard' | 'spots' | 'weather' | 'practice' | 'journal' | 'film' | 'camera' | 'lens' | 'settings';
