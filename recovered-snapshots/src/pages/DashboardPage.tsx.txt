@@ -526,7 +526,7 @@ async function loadKoreanPhotos(
 const spots = [
   {
     name: '서울숲',
-    meta: '도심 풍경 · 서울 성동구',
+    meta: '자연 · 서울 성동구',
   },
   {
     name: '동대문디자인플라자',
@@ -534,7 +534,19 @@ const spots = [
   },
   {
     name: '경복궁',
-    meta: '문화 · 인물 · 서울 종로구',
+    meta: '문화 · 서울 종로구',
+  },
+  {
+    name: '창덕궁',
+    meta: '전통 건축 · 서울 종로구',
+  },
+  {
+    name: '덕수궁',
+    meta: '건축 · 서울 중구',
+  },
+  {
+    name: '남산서울타워',
+    meta: '풍경 · 야경 · 서울 용산구',
   },
 ]
 
@@ -1417,12 +1429,11 @@ function DashboardExtras({
   // 실제 최근 촬영 기록에서 최신 3장 가져오기
 
   const recentPhotos = [...records]
-    .sort((a, b) =>
-      (Date.parse(b.capturedAt) || 0) -
-      (Date.parse(a.capturedAt) || 0)
-    )
-    .slice(0, 3)
-
+  .sort((a, b) =>
+    (Date.parse(b.capturedAt) || 0) -
+    (Date.parse(a.capturedAt) || 0)
+  )
+  .slice(0, 6)
   // 실제 날씨 정보 가져오기
 
   useEffect(() => {
