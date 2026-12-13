@@ -355,6 +355,15 @@ export default function Dashboard() {
     if (section === 'weather') void loadNationRanking();
   }, [section, forecastDay, rankType]);
 
+  const catalogKey = section === 'film' ? 'film' : section === 'lens' ? 'lens' : 'camera';
+  const activeCatalog = catalogResults.length ? catalogResults : catalog[catalogKey];
+
+  useEffect(() => {
+    if (section === 'camera' || section === 'lens' || section === 'film') {
+      void searchCatalog(catalogKey);
+    }
+  }, [section]);
+
   const suitable = weather ? weather.cloud <= 45 && weather.wind < 8 && weather.temp >= 10 && weather.temp <= 28 && weather.precip < 40 : false;
   const nav: [Section, string, string][] = [
     ['dashboard', '◉', '대시보드'], ['spots', '⌖', '명소 탐색'], ['practice', '◎', '가상 연습'], ['weather', '☀', '날씨 촬영'], ['journal', '▧', '최근 촬영'],
