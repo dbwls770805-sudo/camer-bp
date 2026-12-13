@@ -143,11 +143,36 @@ export default function Dashboard() {
   useEffect(() => {
     const loadWeather = async () => {
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lon}&current=temperature_2m,relative_humidity_2m,cloud_cover,wind_speed_10m,weather_code&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,cloud_cover_mean,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=7`;
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`날씨 API 응답 오류 ${res.status}`);
         const data = await res.json();
-        setWeather({ temp: Math.round(data.current.temperature_2m), cloud: data.current.cloud_cover, wind: data.current.wind_speed_10m, humidity: data.current.relative_humidity_2m, code: data.current.weather_code, city: location.city });
-      } catch { setWeather({ temp: 22, cloud: 18, wind: 2.9, humidity: 48, code: 1, city: location.city }); }
+        if (!data.current) throw new Error('해당 지역의 현재 날씨 데이터를 받지 못했습니다');
+        setWeather({
+          temp: Math.round(data.current.temperature_2m),
+          apparent: Math.round(data.current.apparent_temperature),
+          cloud: data.current.cloud_cover,
+          precip: data.daily?.precipitation_probability_max?.[0] ?? 0,
+          wind: data.current.wind_speed_10m,
+          humidity: data.current.relative_humidity_2m,
+          code: data.current.weather_code,
+          city: location.city,
+          sunrise: data.daily?.sunrise?.[0] ? String(data.daily.sunrise[0]).slice(11) : '--:--',
+          sunset: data.daily?.sunset?.[0] ? String(data.daily.sunset[0]).slice(11) : '--:--',
+          daily: (data.daily?.time || []).map((date: string, index: number) => ({
+            date,
+            tempMax: data.daily.temperature_2m_max[index],
+            tempMin: data.daily.temperature_2m_min[index],
+            precip: data.daily.precipitation_probability_max[index] ?? 0,
+            cloud: data.daily.cloud_cover_mean[index] ?? 0,
+            wind: data.daily.wind_speed_10m_max[index] ?? 0,
+            code: data.daily.weather_code[index] ?? 0,
+          })),
+        });
+      } catch (error) {
+        setWeather(null);
+        setWeatherError(error instanceof Error ? error.message : '날씨 정보를 불러올 수 없습니다');
+      }
     };
     loadWeather();
   }, [location]);
