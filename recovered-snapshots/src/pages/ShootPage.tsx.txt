@@ -1,20 +1,35 @@
 
+
 import { useEffect, useRef, useState } from 'react'
-import type { MenuId } from '../App'
 import { savePracticeImage } from '../practiceStorage'
+import type { MenuId } from '../App'
+
 type Props = {
   onMove: (menu: MenuId) => void
 }
 
-function ShootPage(_props: Props) {
+type RealRecord = {
+  id: string
+  title: string
+  date: string
+  capturedAt: string
+  width: number
+  height: number
+}
+
+const STORAGE_KEY = 'photoshoot-real-captures'
+
+function ShootPage({ onMove }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
 
   const [active, setActive] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [grid, setGrid] = useState(true)
   const [photo, setPhoto] = useState('')
   const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
 
   const [facing, setFacing] =
     useState<'user' | 'environment'>('environment')
@@ -96,6 +111,7 @@ function ShootPage(_props: Props) {
   function startCamera() {
     setPhoto('')
     setError('')
+    setSaved(false)
     setLoading(true)
     setActive(true)
   }
@@ -110,7 +126,9 @@ function ShootPage(_props: Props) {
     setLoading(false)
   }
 
-  function capturePhoto() {
+  async function capturePhoto() {
+    if (saving) return
+
     const video = videoRef.current
 
     if (!video || !video.videoWidth) {
@@ -125,7 +143,10 @@ function ShootPage(_props: Props) {
 
     const context = canvas.getContext('2d')
 
-    if (!context) return
+    if (!context) {
+      setError('사진을 생성하지 못했습니다.')
+      return
+    }
 
     context.drawImage(
       video,
@@ -135,12 +156,75 @@ function ShootPage(_props: Props) {
       canvas.height
     )
 
-    setPhoto(
-      canvas.toDataURL('image/jpeg', 0.95)
-    )
+    const image = canvas.toDataURL('image/jpeg', 0.95)
+
+    setPhoto(image)
+    setSaved(false)
+    setSaving(true)
+    setError('')
 
     stopCamera()
-    setError('')
+
+    try {
+      const blob = await new Promise<Blob>(
+        (resolve, reject) => {
+          canvas.toBlob(
+            result => {
+              if (result) {
+                resolve(result)
+              } else {
+                reject(new Error('사진 변환 실패'))
+              }
+            },
+            'image/jpeg',
+            0.95
+          )
+        }
+      )
+
+      const id = crypto.randomUUID()
+      const now = new Date()
+
+      const record: RealRecord = {
+        id,
+        title: '실제 카메라 촬영',
+        date: now.toLocaleString('ko-KR'),
+        capturedAt: now.toISOString(),
+        width: canvas.width,
+        height: canvas.height,
+      }
+
+      let previous: RealRecord[] = []
+
+      try {
+        const stored = JSON.parse(
+          localStorage.getItem(STORAGE_KEY) || '[]'
+        )
+
+        if (Array.isArray(stored)) {
+          previous = stored
+        }
+      } catch {
+        previous = []
+      }
+
+      await savePracticeImage(`real-${id}`, blob)
+
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify([record, ...previous])
+      )
+
+      setSaved(true)
+    } catch (err) {
+      console.error(err)
+
+      setError(
+        '최근 촬영 자동 저장에 실패했습니다. 사진 다운로드는 가능합니다.'
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
   function savePhoto() {
@@ -384,6 +468,25 @@ function ShootPage(_props: Props) {
           line-height: 1.8;
         }
 
+        .rc-saved {
+          margin: 15px;
+          padding: 16px;
+          text-align: center;
+          border: 1px solid #4f6950;
+          background: #1d2b20;
+          color: #b6d8b7;
+          border-radius: 10px;
+          font-size: 14px;
+          line-height: 1.8;
+        }
+
+        .rc-saving {
+          padding: 16px;
+          text-align: center;
+          color: #d4b477;
+          font-size: 14px;
+        }
+
         @media (max-width: 600px) {
           .rc-welcome {
             min-height: 380px;
@@ -467,6 +570,8 @@ function ShootPage(_props: Props) {
 
           <p style={{ marginTop: 20, fontSize: 12 }}>
             카메라 접근 권한을 허용해 주세요.
+            <br />
+            촬영한 사진은 최근 촬영에 자동 저장됩니다.
           </p>
 
         </section>
@@ -476,6 +581,7 @@ function ShootPage(_props: Props) {
         <section className="rc-viewer">
 
           <div className="rc-toolbar">
+
             <div className="rc-live">
               <span className="rc-live-dot" />
 
@@ -493,6 +599,7 @@ function ShootPage(_props: Props) {
             >
               카메라 종료 ✕
             </button>
+
           </div>
 
           <div className="rc-screen">
@@ -561,7 +668,7 @@ function ShootPage(_props: Props) {
             <button
               type="button"
               className="rc-shutter"
-              disabled={loading}
+              disabled={loading || saving}
               onClick={capturePhoto}
               aria-label="사진 촬영"
             >
@@ -594,6 +701,7 @@ function ShootPage(_props: Props) {
         <section className="rc-viewer">
 
           <div className="rc-toolbar">
+
             <div className="rc-label">
               CAPTURED PHOTO
             </div>
@@ -601,10 +709,16 @@ function ShootPage(_props: Props) {
             <button
               type="button"
               className="rc-button"
-              onClick={() => setPhoto('')}
+              disabled={saving}
+              onClick={() => {
+                setPhoto('')
+                setSaved(false)
+                setError('')
+              }}
             >
               촬영 종료 ✕
             </button>
+
           </div>
 
           <img
@@ -613,11 +727,26 @@ function ShootPage(_props: Props) {
             className="rc-photo"
           />
 
+          {saving && (
+            <div className="rc-saving">
+              최근 촬영에 사진을 저장하고 있습니다...
+            </div>
+          )}
+
+          {saved && (
+            <div className="rc-saved">
+              ✓ 최근 촬영에 사진이 저장되었습니다.
+              <br />
+              최근 촬영 메뉴에서 확인할 수 있습니다.
+            </div>
+          )}
+
           <div className="rc-controls">
 
             <button
               type="button"
               className="rc-button"
+              disabled={saving}
               onClick={startCamera}
             >
               다시 촬영
@@ -625,10 +754,22 @@ function ShootPage(_props: Props) {
 
             <button
               type="button"
-              className="rc-button rc-primary"
+              className="rc-button"
               onClick={savePhoto}
             >
-              ↓ 사진 저장
+              ↓ 사진 다운로드
+            </button>
+
+            <button
+              type="button"
+              className="rc-button rc-primary"
+              disabled={saving}
+              onClick={() => {
+                stopCamera()
+                onMove('recent')
+              }}
+            >
+              최근 촬영으로 이동 →
             </button>
 
           </div>
@@ -641,4 +782,3 @@ function ShootPage(_props: Props) {
 }
 
 export default ShootPage
-
