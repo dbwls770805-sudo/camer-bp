@@ -242,6 +242,9 @@ export default function Dashboard() {
     setLoadingCatalog(false);
   };
 
+  const catalogKey = section === 'film' ? 'film' : section === 'lens' ? 'lens' : 'camera';
+  const activeCatalog = catalogResults.length ? catalogResults : catalog[catalogKey];
+
   useEffect(() => {
     if (section === 'camera' || section === 'lens' || section === 'film') {
       searchCatalog(catalogKey);
@@ -253,9 +256,6 @@ export default function Dashboard() {
     ['dashboard', '◉', '대시보드'], ['spots', '⌖', '명소 탐색'], ['practice', '◎', '가상 연습'], ['weather', '☀', '날씨 촬영'], ['journal', '▧', '최근 촬영'],
   ];
   const catalogNav: [Section, string, string][] = [['film', '▣', '필름카메라'], ['camera', '▣', '카메라 찾기'], ['lens', '◯', '렌즈 탐색']];
-
-  const catalogKey = section === 'film' ? 'film' : section === 'lens' ? 'lens' : 'camera';
-  const activeCatalog = catalogResults.length ? catalogResults : catalog[catalogKey];
 
   return (
     <div className="dashboard-shell">
