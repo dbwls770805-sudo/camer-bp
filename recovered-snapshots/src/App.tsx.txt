@@ -85,10 +85,10 @@ function App() {
         />
         {active === 'dashboard' && <DashboardPage onMove={moveTo} />}
         {active === 'shoot' && <ShootPage onMove={moveTo} />}
-        {active === 'practice' && <PracticePage onMove={moveTo} />}
+        {active === 'practice' && <PracticePage onCapture={addPracticeRecord} />}
         {active === 'spots' && <SpotsPage onMove={moveTo} />}
         {active === 'weather' && <WeatherPage onMove={moveTo} />}
-        {active === 'recent' && <RecentPage onMove={moveTo} />}
+        {active === 'recent' && <RecentPage records={practiceRecords} />}
         {active === 'camera' && <CameraPage onMove={moveTo} />}
         {active === 'lens' && <LensPage onMove={moveTo} />}
         {active === 'film-camera' && <FilmCameraPage onMove={moveTo} />}
